@@ -286,6 +286,16 @@ body.tema-escuro .visao-ped button[aria-pressed=true]{background:var(--dourado-e
 .etapa-passos button.feito{border-color:var(--verde-claro);background:var(--verde-claro);color:var(--txt-verde)}
 .etapa-passos button[aria-current=step]{border-color:var(--azul-claro);background:var(--azul);color:#fff}
 .etapa-passos button:hover:not([aria-current]){border-color:var(--azul-claro)}
+.arte-linha{margin-top:4px}
+.arte-vazia{background:transparent;color:var(--cinza-med)}
+.arte-wrap.arte-vazia{box-shadow:inset 0 0 0 1px var(--cinza-claro)}
+.arte-wrap .etapa-sel{text-transform:none;letter-spacing:0;font-size:11px}
+.etapa-passos.arte-passos{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0}
+.arte-passos button{font-size:12px}
+.arte-passos button[aria-pressed=true]{background:var(--azul);border-color:var(--azul-claro);color:#fff}
+.arte-passos button[aria-pressed=true][data-arte=Pendente]{background:var(--amarelo-claro);border-color:var(--amarelo);color:var(--txt-amarelo)}
+.arte-passos button[aria-pressed=true][data-arte=Ajustar]{background:var(--vermelho-claro);border-color:var(--vermelho);color:var(--txt-vermelho)}
+.arte-passos button[aria-pressed=true][data-arte=Aprovada]{background:var(--verde-claro);border-color:var(--verde-med);color:var(--txt-verde)}
 .pc-avancar{white-space:nowrap}
 .pc-avancar .txt-longo{display:none}
 .orc-envio{width:100%;background:var(--bg-input);color:var(--cinza-escuro);border-radius:10px;padding:14px;text-align:left}
@@ -602,6 +612,25 @@ details.panel[open]>summary .panel-title::before{content:'▾ '}
 .saida-para button span{font-weight:400;font-size:11.5px;color:var(--cinza-med)}
 .saida-para button.ativo{border-color:var(--azul-claro);background:var(--azul-tint);box-shadow:inset 0 0 0 1px var(--azul-claro)}
 body.tema-escuro .saida-para button.ativo{background:var(--cinza-claro)}
+.rp-tabela tfoot td{padding:12px;font-weight:800;font-size:14px;border-top:2px solid var(--cinza-claro)}
+.rp-tabela .rp-falta,#repor-total{color:var(--txt-vermelho);font-weight:800;white-space:nowrap}
+.rp-nome button{background:none;border:none;padding:6px 0;font:inherit;font-weight:700;color:var(--txt-azul);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.rp-acao{text-align:right}.rp-acao .btn{min-height:38px;white-space:nowrap}
+.rp-vazio{padding:14px 18px;margin:0;font-size:13px;line-height:1.5;color:var(--cinza-med)}
+.rp-feitos{border-top:1px solid var(--cinza-claro)}
+.rp-feitos summary{padding:12px 18px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--cinza-med)}
+.rp-feitos button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;width:100%;min-height:44px;align-items:center;padding:8px 18px;background:none;border:none;border-top:1px solid var(--cinza-claro);font:inherit;font-size:12.5px;color:var(--cinza-escuro);text-align:left;cursor:pointer}
+@media(max-width:768px){
+  .rp-tabela thead{display:none}
+  .rp-tabela,.rp-tabela tbody,.rp-tabela tfoot{display:block}
+  .rp-tabela tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:12px 14px}
+  .rp-tabela tbody td{display:block;padding:0;text-align:left}
+  .rp-tabela tbody td[data-r]::before{content:attr(data-r);display:block;font-size:11px;font-weight:400;color:var(--cinza-med)}
+  .rp-tabela .rp-nome,.rp-tabela .rp-acao{grid-column:1/-1}
+  .rp-tabela .rp-acao .btn{width:100%;justify-content:center;min-height:44px;margin-top:6px}
+  .rp-tabela tfoot tr{display:flex;justify-content:space-between;align-items:center}
+  .rp-tabela tfoot td:last-child{display:none}
+}
 .saida-explica{background:var(--cinza-ultra);border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5;display:block}
 .saida-conf{background:var(--amarelo-claro);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:var(--cinza-escuro)}
 .pof{padding:12px 18px 16px}
@@ -1790,7 +1819,7 @@ function openModal(title, bodyHTML, saveFn, saveLabel='Salvar') {
 
 // Aparelho com o sistema aberto há muito tempo fica com a versão velha e pode desfazer correções
 // (ex.: lançar de novo um pagamento já removido). A versão nova avisa as outras para recarregar.
-const VERSAO_APP=2026112202;
+const VERSAO_APP=2026122201;
 function conferirVersaoApp(){
   if(!DB.config) return false;
   const v=+DB.config.versao_app||0;
@@ -2019,6 +2048,7 @@ function excluirItem(tabela, id) {
     `<p style="font-size:14px;line-height:1.6">Excluir <strong>${id}</strong>?<br>
     ${vaiRestaurarPedido?'<span style="color:var(--verde-med);font-weight:600">📦 O estoque de insumos usado neste pedido será devolvido automaticamente.</span><br>':''}
     ${vaiRestaurarCompra?'<span style="color:var(--txt-vermelho);font-weight:600">📦 O estoque somado por essa compra será RETIRADO de volta automaticamente.</span><br>':''}
+    ${totalReposto(cpRef)>0?`<span style="color:var(--txt-vermelho);font-weight:600">🔁 As devoluções dela (${R$(totalReposto(cpRef))}) também serão apagadas.</span><br>`:''}
     ${custoDaConta?'<span style="font-weight:600">🔁 Essa cobrança não será criada de novo. As próximas continuam normalmente.</span><br>':''}
     ${uso&&uso.avisos&&uso.avisos.length?`<span style="color:var(--txt-vermelho);font-weight:600">⚠️ Atenção: ${uso.avisos.join('; ')}.</span><br>`:''}
     ${uso&&uso.leva?`<span style="font-weight:600">🧹 ${uso.leva}</span><br>`:''}
@@ -2028,6 +2058,7 @@ function excluirItem(tabela, id) {
       if(isPedido) esquecerPagamentosDoPedido(id,pdRef);
       if(vaiRestaurarCompra){ await reverterEntradaEstoque({[cpRef.estoque_aplicado.mpId]:cpRef.estoque_aplicado.qtd}); }
       if(cpRef?.conf_id){ ajustarConferenciaPorSaida(cpRef.conf_id,(+cpRef.custo||0)*(+cpRef.qtd||1),-1); salvarConfigCaixa(); }
+      if(reposicoesDe(cpRef).some(r=>r.conf_id)){ reposicoesDe(cpRef).filter(r=>r.conf_id).forEach(r=>ajustarConferenciaPorSaida(r.conf_id,+r.valor||0,+1)); salvarConfigCaixa(); }
       if(custoDaConta){ custoDaConta.meses_pulados=[...(Array.isArray(custoDaConta.meses_pulados)?custoDaConta.meses_pulados:[]),apRef.mes_ref]; await salvarItem('custos_fixos',custoDaConta); }
       registrarIdUsado(id);
       for (const [tb, idx] of (uso?.levaIds || [])) await excluirItem_db(tb, idx);
@@ -2109,6 +2140,7 @@ function metricasFinanceiras(){
   const recebidoAR=DB.areceber.reduce((s,x)=>s+(+x.recebido||0),0);
   const recebidoConsignados=DB.consignados.reduce((s,c)=>s+(c.visitas||[]).reduce((ss,v)=>ss+(+v.valor_recebido||0),0),0);
   const pagoCompras=DB.compras.filter(c=>c.status==='Pago').reduce((s,c)=>s+(+c.qtd||0)*(+c.custo||0),0);
+  const reposto=DB.compras.filter(c=>c.status==='Pago').reduce((s,c)=>s+totalReposto(c),0);
   const pagoAP=DB.apagar.reduce((s,x)=>s+(+x.pago||0),0);
   const taxasMP=DB.pedidos.reduce((s,p)=>s+(p.entradas||[]).reduce((ss,e)=>ss+(+e.taxa||0),0),0);
   // ajusteCaixa é uma correção manual (ver "Ajustar Saldo de Caixa") pra
@@ -2119,7 +2151,7 @@ function metricasFinanceiras(){
   // "A Pagar" (gerarContasFixasDoMes) e entra em pagoAP quando é pago de
   // verdade. Descontar custoFixoMes de novo aqui contava a mesma conta
   // fixa duas vezes (uma via pagoAP, outra aqui) — via custoFixoMes.
-  const caixaDisponivel=(recebidoVendas+recebidoPedidos+recebidoAR+recebidoConsignados)-(pagoCompras+pagoAP+taxasMP)+ajusteCaixa;
+  const caixaDisponivel=(recebidoVendas+recebidoPedidos+recebidoAR+recebidoConsignados+reposto)-(pagoCompras+pagoAP+taxasMP)+ajusteCaixa;
 
   // Valor parado — dinheiro "preso" em cada frente, ainda não virou caixa
   const valorEstoqueInsumos=DB.materias.reduce((s,m)=>s+Math.max(0,(+m.estoque||0))*(+m.custo||0),0);
@@ -2440,6 +2472,7 @@ function movimentosCaixa(){
   DB.areceber.filter(x=>(+x.recebido||0)!==0).forEach(x=>l.push({data:dt(x.recebido_em||x.venc||x.data),aprox:!x.recebido_em,tipo:'entrada',origem:'A Receber',desc:(x.descricao||x.id)+(x.cliente?' · '+nomeCli(x.cliente):''),valor:+x.recebido||0,abrir:"editarAR('"+x.id+"')"}));
   DB.consignados.forEach(c=>(c.visitas||[]).filter(v=>(+v.valor_recebido||0)!==0).forEach(v=>l.push({data:dt(v.data),tipo:'entrada',origem:'Consignado',desc:c.nome||c.parceiro||c.loja||c.id,valor:+v.valor_recebido||0,abrir:"verHistoricoVisitas('"+c.id+"')"})));
   DB.compras.filter(c=>c.status==='Pago').forEach(c=>l.push({data:dt(c.data),tipo:'saida',despesa:c.tipo==='despesa'||(!c.tipo&&!c.materia_prima_id),origem:c.tipo==='retirada'?'Pessoal':c.saida?'Saída':'Compra',desc:(c.produto||c.id)+(c.saida&&c.tipo!=='retirada'&&c.categoria?' · '+nomeCatSaida(c.categoria).replace(/^\S+\s/,''):''),valor:(+c.qtd||0)*(+c.custo||0),abrir:"editarCompra('"+c.id+"')"}));
+  DB.compras.filter(c=>c.status==='Pago').forEach(c=>reposicoesDe(c).forEach(r=>l.push({data:dt(r.data),tipo:'entrada',origem:'Reposição',desc:'Você devolveu: '+(c.produto||c.id),valor:+r.valor||0,abrir:"abrirRepor('"+c.id+"')"})));
   DB.apagar.filter(x=>(+x.pago||0)!==0).forEach(x=>l.push({data:dt(x.pago_em||x.venc||x.data),aprox:!x.pago_em,tipo:'saida',despesa:true,origem:'A Pagar',desc:x.credor||x.descricao||x.id,valor:+x.pago||0,abrir:"editarAP('"+x.id+"')"}));
   return l;
 }
@@ -2756,6 +2789,93 @@ function expDesenharDetalhe(c){
 
 // ── TELA DE CAIXA ────────────────────────────────────────────
 let _caixaPeriodo='mes', _caixaCustomIni=null, _caixaCustomFim=null, _caixaBucket=null, _caixaFiltro={tipo:'',q:''}, _caixaLimite=100;
+// ═══════════════════════════════════════════════════════════════
+// A REPOR — retirada pessoal que ele vai devolver para a loja. Fica na própria saída:
+// repor 'sim'/'nao' e reposicoes:[{id,data,valor,conf_id}]. A devolução entra no caixa,
+// mas não é venda nem lucro (a retirada também não foi despesa).
+// ═══════════════════════════════════════════════════════════════
+function reposicoesDe(c){ return c&&c.tipo==='retirada'&&Array.isArray(c.reposicoes)?c.reposicoes:[]; }
+function valorCompra(c){ return (+c.qtd||0)*(+c.custo||0); }
+function totalReposto(c){ return +reposicoesDe(c).reduce((s,r)=>s+(+r.valor||0),0).toFixed(2); }
+function faltaRepor(c){ return c.tipo==='retirada'&&c.repor==='sim'&&c.status==='Pago'?Math.max(0,+(valorCompra(c)-totalReposto(c)).toFixed(2)):0; }
+function jaContadaNaConferencia(r){ return !!r.conf_id&&conferenciasCaixa().some(c=>c.id===r.conf_id); }
+function aReporLista(){ return DB.compras.filter(c=>faltaRepor(c)>0.004).sort((a,b)=>String(normalizarData(a.data)).localeCompare(String(normalizarData(b.data)))); }
+function aReporHtml(){
+  const l=aReporLista(), total=l.reduce((s,c)=>s+faltaRepor(c),0);
+  const feitos=DB.compras.filter(c=>c.tipo==='retirada'&&c.repor==='sim'&&faltaRepor(c)<=0.004&&totalReposto(c)>0)
+    .sort((a,b)=>String(reposicoesDe(b).at(-1).data).localeCompare(String(reposicoesDe(a).at(-1).data))).slice(0,15);
+  const linha=c=>{ const rep=totalReposto(c);
+    return `<tr><td class="rp-nome"><button type="button" onclick="abrirSaida({id:'${c.id}'})" title="Abrir a saída">${escHtml(c.produto||c.id)}</button></td><td class="rp-data" data-r="Data">${formatarDataBR(normalizarData(c.data))}</td><td class="rp-valor orc-val" data-r="Valor">${R$(valorCompra(c))}</td><td class="rp-rep orc-val" data-r="Já repôs">${rep>0?R$(rep):'—'}</td><td class="rp-falta orc-val" data-r="Falta">${R$(faltaRepor(c))}</td><td class="rp-acao"><button type="button" class="btn btn-success btn-sm" onclick="abrirRepor('${c.id}')">🔁 Repor</button></td></tr>`; };
+  return `<div class="panel" id="repor-painel"><div class="panel-header"><span class="panel-title">🔁 A repor na loja</span>${l.length?`<strong style="color:var(--txt-vermelho)">${R$(total)}</strong>`:''}</div>
+    ${l.length?`<div class="tbl-wrap"><table class="rp-tabela"><thead><tr><th>O que foi</th><th>Data</th><th class="orc-val">Valor</th><th class="orc-val">Já repôs</th><th class="orc-val">Falta repor</th><th></th></tr></thead><tbody>${l.map(linha).join('')}</tbody>
+      <tfoot><tr><td colspan="4">Total que falta repor (${l.length} ${l.length===1?'item':'itens'})</td><td class="orc-val" id="repor-total">${R$(total)}</td><td></td></tr></tfoot></table></div>`
+    :'<p class="rp-vazio">Nada para repor. Ao registrar uma saída para <strong>Mim</strong>, escolha <strong>Vou repor</strong> e ela aparece aqui.</p>'}
+    ${feitos.length?`<details class="rp-feitos"><summary>✅ Já repostos (${feitos.length})</summary>${feitos.map(c=>`<button type="button" onclick="abrirRepor('${c.id}')"><span>${escHtml(c.produto||c.id)}</span><span>${R$(valorCompra(c))} em ${formatarDataBR(reposicoesDe(c).at(-1).data)}</span></button>`).join('')}</details>`:''}
+  </div>`;
+}
+let _reporId='';
+function abrirRepor(id){
+  const c=getItem(DB.compras,id); if(!c) return;
+  _reporId=id;
+  const falta=faltaRepor(c), rep=reposicoesDe(c);
+  openModal(falta>0?'🔁 Repor na loja':'🔁 Reposições',`
+    <div style="background:var(--azul-tint);border-radius:9px;padding:12px;margin-bottom:14px"><strong style="overflow-wrap:anywhere">${escHtml(c.produto||c.id)}</strong>
+      <div style="font-size:12.5px;color:var(--cinza-med);margin-top:3px">Você pegou ${R$(valorCompra(c))} em ${formatarDataBR(normalizarData(c.data))}${rep.length?' e já repôs '+R$(totalReposto(c)):''}</div>
+      ${falta>0?`<div style="font-size:20px;font-weight:800;margin-top:6px">Falta repor ${R$(falta)}</div>`:''}</div>
+    ${falta>0?`<div class="form-grid">
+      <div class="form-group"><label class="form-label" for="rp-valor">Quanto está devolvendo? (R$)</label><input class="form-input" id="rp-valor" type="number" inputmode="decimal" step="0.01" min="0.01" max="${falta.toFixed(2)}" value="${falta.toFixed(2)}" oninput="atualizarRepor()"></div>
+      <div class="form-group"><label class="form-label" for="rp-data">Quando devolveu?</label><input class="form-input" id="rp-data" type="date" max="${hojeLocalStr()}" value="${hojeLocalStr()}" onchange="atualizarRepor()"></div>
+      <div class="form-group full saida-explica" id="rp-explica" aria-live="polite"></div>
+      <div class="form-group full saida-conf" id="rp-conf" style="display:none"></div>
+    </div>`:''}
+    ${rep.length?`<div class="pof-sub">O que já foi devolvido</div>${rep.map(r=>`<div class="saida-mp"><div class="saida-mp-info"><strong>${R$(r.valor)}</strong><span>${formatarDataBR(r.data)}${jaContadaNaConferencia(r)?', já contado na conferência':''}</span></div><button type="button" class="btn btn-outline btn-xs" style="min-height:38px" onclick="apagarReposicao('${c.id}','${r.id}')">🗑️ Apagar</button></div>`).join('')}`:''}`,
+    falta>0?()=>salvarRepor():null,'🔁 Registrar devolução');
+  if(falta>0) atualizarRepor(); else modalSomenteLeitura();
+}
+function atualizarRepor(){
+  const c=getItem(DB.compras,_reporId); if(!c) return;
+  const v=parseFloat(document.getElementById('rp-valor').value)||0, data=document.getElementById('rp-data').value, falta=faltaRepor(c), resto=+(falta-v).toFixed(2);
+  document.getElementById('rp-explica').innerHTML=!(v>0)?'Digite quanto você está devolvendo.'
+    :resto<-0.004?`⚠️ Passa do que falta. O máximo é <strong>${R$(falta)}</strong>.`
+    :(resto>0.004?`Ainda vão faltar <strong>${R$(resto)}</strong>.`:'✅ Fica <strong>tudo reposto</strong>.')+' O dinheiro volta para o caixa, mas não conta como venda nem como lucro.';
+  // Devolveu antes, conferiu (sobrou) e só agora registra com a data de hoje: contaria duas vezes
+  const ult=conferenciasCaixa().at(-1);
+  if(v>0&&data&&ult&&ult.data<data&&ult.data>=normalizarData(c.data)&&(+ult.diferenca||0)>=v-0.005) document.getElementById('rp-explica').innerHTML+=`<br>⚠️ Na conferência de ${formatarDataBR(ult.data)} sobraram ${R$(ult.diferenca)}. Se você já tinha devolvido esse dinheiro antes dela, <strong>mude a data</strong> para o dia certo.`;
+  // Devolução de antes de uma conferência que já contou esse dinheiro
+  const box=document.getElementById('rp-conf'), cf=data&&conferenciaDaSaida(data);
+  if(!cf||!(v>0)){ box.style.display='none'; box.innerHTML=''; return; }
+  const sobra=+cf.diferenca||0, chk=document.getElementById('rp-conf-chk'), mesma=chk&&chk.dataset.conf===cf.id;
+  const marcar=mesma&&chk.dataset.mexeu?chk.checked:cf.data!==data&&sobra>=v-0.005; // no mesmo dia não dá para saber o que veio antes: ele decide
+  box.style.display='block';
+  box.innerHTML=`<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="rp-conf-chk" data-conf="${cf.id}" ${mesma&&chk.dataset.mexeu?'data-mexeu="1"':''} onchange="this.dataset.mexeu=1" ${marcar?'checked':''} style="margin-top:3px;width:18px;height:18px;flex-shrink:0"><span>Esse dinheiro já estava de volta quando você conferiu o caixa em <strong>${formatarDataBR(cf.data)}</strong> (${sobra>0.004?'sobraram '+R$(sobra):'não sobrou nada'}).<br><span style="font-size:11.5px;color:var(--cinza-med)">Marcado: o caixa não muda, porque o valor já foi contado. Desmarcado: o caixa aumenta ${R$(v)} agora.</span></span></label>`;
+}
+async function salvarRepor(){
+  const c=getItem(DB.compras,_reporId); if(!c) return;
+  const v=+(parseFloat(document.getElementById('rp-valor').value)||0).toFixed(2), data=document.getElementById('rp-data').value, falta=faltaRepor(c);
+  if(!(v>0)){ toast('Informe quanto está devolvendo','error'); return; }
+  if(v>falta+0.004){ toast('O máximo que falta é '+R$(falta),'error'); return; }
+  if(!data||data>hojeLocalStr()){ toast('Informe uma data até hoje','error'); return; }
+  if(data<normalizarData(c.data)){ toast('A devolução não pode ser antes da retirada','error'); return; }
+  const cf=document.getElementById('rp-conf-chk')?.checked?conferenciaDaSaida(data):null;
+  const r={id:'RP-'+Date.now(),data,valor:v,conf_id:cf?cf.id:''};
+  if(cf){ ajustarConferenciaPorSaida(cf.id,v,-1); salvarConfigCaixa(); }
+  await salvarItem('compras',{...c,reposicoes:[...reposicoesDe(c),r]});
+  closeModal(); render(currentSection);
+  const resto=+(falta-v).toFixed(2);
+  toastDesfazer(resto>0.004?`Devolvido ${R$(v)}. Falta ${R$(resto)}`:`Tudo reposto: ${R$(v)}`,()=>tirarReposicao(c.id,r.id,'Devolução desfeita'));
+}
+async function tirarReposicao(id,repId,msg){
+  const c=getItem(DB.compras,id), r=reposicoesDe(c).find(x=>x.id===repId); if(!r) return;
+  if(r.conf_id){ ajustarConferenciaPorSaida(r.conf_id,+r.valor||0,+1); salvarConfigCaixa(); }
+  await salvarItem('compras',{...c,reposicoes:reposicoesDe(c).filter(x=>x.id!==repId)});
+  toast(msg); render(currentSection);
+}
+async function apagarReposicao(id,repId){
+  const r=reposicoesDe(getItem(DB.compras,id)).find(x=>x.id===repId); if(!r) return;
+  if(!confirm('Apagar a devolução de '+R$(r.valor)+'? '+(jaContadaNaConferencia(r)?'O caixa não muda':'O valor sai do caixa')+' e volta para a lista do que falta repor.')) return;
+  await tirarReposicao(id,repId,'Devolução apagada');
+  abrirRepor(id);
+}
 function caixaPeriodo(){
   const p=getPeriodoAtual(_caixaPeriodo,_caixaCustomIni,_caixaCustomFim);
   if(_caixaPeriodo==='tudo'){ const ds=[...movimentosCaixa().map(m=>m.data),...conferenciasCaixa().map(c=>c.data)].filter(Boolean).sort(); if(ds[0]) p.inicio=ds[0]<p.inicio?ds[0]:p.inicio; if(ds.length&&ds[ds.length-1]>p.fim) p.fim=ds[ds.length-1]; }
@@ -2808,7 +2928,7 @@ function abrirSaida(op={}){
   const ex=op.id?getItem(DB.compras,op.id):null;
   const pessoal=ex?ex.tipo==='retirada':!!op.pessoal;
   const cat=ex?.categoria||op.categoria||'';
-  _saidaForm={id:ex?.id||'',mp_id:ex?.mp_id||op.mp_id||'',conf_id:ex?.conf_id||'',pessoal};
+  _saidaForm={id:ex?.id||'',mp_id:ex?.mp_id||op.mp_id||'',conf_id:ex?.conf_id||'',pessoal,repor:ex&&pessoal?(ex.repor==='sim'?'sim':'nao'):''};
   const potes=getDivisaoBuckets();
   const pote=ex?(ex.pote||''):(op.pote??poteSugerido(cat));
   openModal(ex?'✏️ Editar saída':'➖ Registrar saída de dinheiro',`
@@ -2821,6 +2941,11 @@ function abrirSaida(op={}){
           <button type="button" id="sd-loja" class="${pessoal?'':'ativo'}" aria-pressed="${!pessoal}" onclick="saidaPara(false)">🏪 A loja<span>gasto do negócio</span></button>
           <button type="button" id="sd-pessoal" class="${pessoal?'ativo':''}" aria-pressed="${pessoal}" onclick="saidaPara(true)">👤 Mim<span>uso pessoal</span></button>
         </div></div>
+      <div class="form-group full" id="sd-repor-grupo" style="display:${pessoal?'flex':'none'}"><label class="form-label">Você vai devolver esse dinheiro para a loja?</label>
+        <div class="saida-para" role="group" aria-label="Vai repor o dinheiro">
+          <button type="button" id="sd-repor-sim" onclick="saidaRepor('sim')">🔁 Vou repor<span>entra na lista A repor</span></button>
+          <button type="button" id="sd-repor-nao" onclick="saidaRepor('nao')">👤 É meu<span>não vou repor</span></button>
+        </div></div>
       <div class="form-group full" id="sd-cat-grupo" style="display:${pessoal?'none':'flex'}"><label class="form-label">Com o quê?</label>
         <select class="form-select" id="sd-cat" onchange="saidaCategoria()"><option value="">Escolha...</option>${CATS_SAIDA.map(c=>`<option value="${c.id}" ${cat===c.id?'selected':''}>${c.nome}</option>`).join('')}</select></div>
       <div class="form-group full"><label class="form-label">Saiu de qual caixinha?</label>
@@ -2829,6 +2954,11 @@ function abrirSaida(op={}){
       <div class="form-group full saida-conf" id="sd-conf" style="display:none"></div>
       <div class="form-group full saida-explica" id="sd-explica"></div>
     </div>`, ()=>salvarSaida(), '💾 Salvar saída');
+  saidaRepor(_saidaForm.repor);
+}
+function saidaRepor(v){
+  _saidaForm.repor=v;
+  ['sim','nao'].forEach(x=>{ const b=document.getElementById('sd-repor-'+x); b.classList.toggle('ativo',v===x); b.setAttribute('aria-pressed',v===x); });
   atualizarSaidaForm();
 }
 function saidaPara(pessoal){
@@ -2836,6 +2966,7 @@ function saidaPara(pessoal){
   document.getElementById('sd-loja').classList.toggle('ativo',!pessoal); document.getElementById('sd-loja').setAttribute('aria-pressed',!pessoal);
   document.getElementById('sd-pessoal').classList.toggle('ativo',pessoal); document.getElementById('sd-pessoal').setAttribute('aria-pressed',pessoal);
   document.getElementById('sd-cat-grupo').style.display=pessoal?'none':'flex';
+  document.getElementById('sd-repor-grupo').style.display=pessoal?'flex':'none';
   const p=poteSugerido(pessoal?'pessoal':document.getElementById('sd-cat').value); document.getElementById('sd-pote').value=p;
   atualizarSaidaForm();
 }
@@ -2845,7 +2976,7 @@ function atualizarSaidaForm(){
   const ex=_saidaForm.id?getItem(DB.compras,_saidaForm.id):null;
   const exp=document.getElementById('sd-explica');
   if(exp) exp.innerHTML=_saidaForm.pessoal
-    ?'👤 <strong>Pessoal:</strong> sai do caixa, mas <strong>não é gasto da loja</strong> e não diminui o lucro. Fica separado como dinheiro que você tirou para você.'
+    ?'👤 <strong>Pessoal:</strong> sai do caixa, mas <strong>não é gasto da loja</strong> e não diminui o lucro. '+(_saidaForm.repor==='sim'?'Fica na lista <strong>A repor</strong> até você devolver.':'Fica separado como dinheiro que você tirou para você.')
     :'🏪 <strong>Loja:</strong> sai do caixa e entra como <strong>despesa</strong> do negócio (diminui o lucro). A caixinha mostra de onde esse dinheiro deveria ter saído.';
   // Saída de antes de uma conferência que já contou o dinheiro de verdade
   const box=document.getElementById('sd-conf'); if(!box) return;
@@ -2853,7 +2984,7 @@ function atualizarSaidaForm(){
   if(!c||!(v>0)){ box.style.display='none'; box.innerHTML=''; return; }
   const jaMarcada=ex&&ex.conf_id===c.id;
   const falta=-((+c.diferenca||0)-(jaMarcada?+(ex.custo*ex.qtd):0));
-  const marcar=jaMarcada||(document.getElementById('sd-conf-chk')?document.getElementById('sd-conf-chk').checked:falta>=v-0.005);
+  const marcar=jaMarcada||(document.getElementById('sd-conf-chk')?document.getElementById('sd-conf-chk').checked:!ex&&falta>=v-0.005); // saída já lançada: só ele marca, senão editar mudava o caixa sozinho
   box.style.display='block';
   box.innerHTML=`<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="sd-conf-chk" ${marcar?'checked':''} style="margin-top:3px;width:18px;height:18px;flex-shrink:0"><span>Esse dinheiro já tinha saído quando você conferiu o caixa em <strong>${formatarDataBR(c.data)}</strong> (${falta>0.004?'faltaram '+R$(falta):'não faltou nada'}).<br><span style="font-size:11.5px;color:var(--cinza-med)">Marcado: isso <strong>explica a falta</strong> e o caixa não muda. Desmarcado: o caixa diminui ${R$(v)} agora.</span></span></label>`;
 }
@@ -2863,7 +2994,13 @@ async function salvarSaida(){
   if(!(v>0)){ toast('Informe o valor','error'); return; }
   if(!data){ toast('Informe a data','error'); return; }
   if(!pessoal&&!cat){ toast('Escolha com o que foi gasto','error'); return; }
-  const ex=_saidaForm.id?getItem(DB.compras,_saidaForm.id):null;
+  if(pessoal&&!_saidaForm.repor){ toast('Escolha se vai repor ou se é seu','error'); return; }
+  const ex=_saidaForm.id?getItem(DB.compras,_saidaForm.id):null, jaReposto=totalReposto(ex);
+  if(jaReposto>0){
+    if(!pessoal){ toast('Já tem devolução registrada. Apague a devolução antes de mudar para a loja','error'); return; }
+    if(v<jaReposto-0.004){ toast('Você já devolveu '+R$(jaReposto)+': o valor não pode ser menor','error'); return; }
+    if(reposicoesDe(ex).some(r=>r.data<data)){ toast('A data não pode ser depois de uma devolução já feita','error'); return; }
+  }
   const desc=document.getElementById('sd-desc').value.trim()||nomeCatSaida(cat).replace(/^\S+\s/,'');
   const chk=document.getElementById('sd-conf-chk'), c=chk&&chk.checked?conferenciaDaSaida(data):null;
   // desfaz o efeito antigo na conferência e aplica o novo
@@ -2872,11 +3009,11 @@ async function salvarSaida(){
   if(ex?.conf_id||c) salvarConfigCaixa();
   const obj={...(ex||{}),id:ex?.id||nextId(DB.compras,'CMP'),saida:true,tipo:pessoal?'retirada':'despesa',data,produto:desc,qtd:1,custo:v,
     forma:document.getElementById('sd-forma').value,status:'Pago',categoria:cat,pote:document.getElementById('sd-pote').value||'',
-    mp_id:_saidaForm.mp_id||'',conf_id:c?c.id:'',fornecedor:ex?.fornecedor||'',criado_em:ex?.criado_em||new Date().toISOString()};
+    mp_id:_saidaForm.mp_id||'',conf_id:c?c.id:'',repor:pessoal?_saidaForm.repor:'',fornecedor:ex?.fornecedor||'',criado_em:ex?.criado_em||new Date().toISOString()};
   delete obj.materia_prima_id; delete obj.estoque_aplicado;
   await salvarItem('compras',obj);
   closeModal();
-  toast(c?`Saída registrada: explica ${R$(v)} da falta de ${formatarDataBR(c.data)}`:pessoal?`Retirada pessoal de ${R$(v)} registrada`:`Saída de ${R$(v)} registrada`);
+  toast(c?`Saída registrada: explica ${R$(v)} da falta de ${formatarDataBR(c.data)}`:pessoal?_saidaForm.repor==='sim'?`${R$(v)} registrado em A repor`:`Retirada pessoal de ${R$(v)} registrada`:`Saída de ${R$(v)} registrada`);
   render(currentSection);
 }
 // ── Mercado Pago: dinheiro que saiu da conta e ainda não tem explicação ──
@@ -2917,10 +3054,10 @@ function abrirSaidasMP(){
 function paraOndeFoiHtml(ini,fim){
   const noPer=d=>{ const x=d?normalizarData(d):''; return x>=ini&&x<=fim; };
   const grupos={}, add=(chave,valor)=>{ if(valor>0.004) grupos[chave]=(grupos[chave]||0)+valor; };
-  let pessoal=0;
+  let pessoal=0, devolvido=0;
   DB.compras.filter(c=>c.status==='Pago'&&noPer(c.data)).forEach(c=>{
     const v=(+c.qtd||0)*(+c.custo||0);
-    if(c.tipo==='retirada'){ pessoal+=v; return; }
+    if(c.tipo==='retirada'){ const r=totalReposto(c); pessoal+=v-r; devolvido+=r; return; }
     if(c.saida) add(nomeCatSaida(c.categoria),v);
     else if(c.materia_prima_id) add('📦 Reposição de estoque',v);
     else add('🔧 Outras despesas (Compras)',v);
@@ -2934,13 +3071,13 @@ function paraOndeFoiHtml(ini,fim){
   const barra=(nome,v,cls)=>`<div class="pof-linha"><div class="pof-rot"><span>${escHtml(nome)}</span><strong>${R$(v)}</strong></div><div class="pof-barra"><i class="${cls||''}" style="width:${Math.max(2,v/maior*100).toFixed(1)}%"></i></div></div>`;
   // caixinhas: separado (lucro do período × %) x usado (saídas marcadas com a caixinha)
   const lucro=Math.max(0,todasVendasEfetivas().filter(v=>noPer(v.data)).reduce((s,v)=>s+(v.valorTotal-v.custoTotal),0));
-  const usado={}; DB.compras.filter(c=>c.saida&&c.status==='Pago'&&c.pote&&noPer(c.data)).forEach(c=>usado[c.pote]=(usado[c.pote]||0)+(+c.qtd||0)*(+c.custo||0));
+  const usado={}; DB.compras.filter(c=>c.saida&&c.status==='Pago'&&c.pote&&noPer(c.data)).forEach(c=>usado[c.pote]=(usado[c.pote]||0)+valorCompra(c)-totalReposto(c));
   const potes=calcularDivisao(lucro);
   const pendMP=mpSaidasPendentes();
   return `${pendMP.length?`<div class="pof-alerta">⚠️ <strong>${pendMP.length===1?'1 saída':pendMP.length+' saídas'} do Mercado Pago sem explicação</strong> (${R$(pendMP.reduce((s,p)=>s+p.valor,0))})<div style="margin-top:8px">${listaSaidasMPHtml()}</div></div>`:''}
     <div class="pof-resumo">
       <div><span>🏪 Gastos da loja</span><strong>${R$(loja)}</strong></div>
-      <div><span>👤 Pessoal</span><strong>${R$(pessoal)}</strong></div>
+      <div><span>👤 Pessoal${devolvido>0.004?' (sem o que já repôs)':''}</span><strong>${R$(pessoal)}</strong></div>
       <div class="${semExplicar>0.004?'pof-sem':''}"><span>❔ Sem explicação</span><strong>${R$(semExplicar)}</strong></div>
     </div>
     ${linhas.length||pessoal||semExplicar>0.004?`<div class="pof-lista">${linhas.map(([n,v])=>barra(n,v)).join('')}${pessoal>0.004?barra(CAT_PESSOAL.nome,pessoal,'pessoal'):''}${semExplicar>0.004?barra('❔ Faltas na conferência sem explicação',semExplicar,'sem'):''}</div>`:'<p style="font-size:13px;color:var(--cinza-med);margin:8px 0">Nenhuma saída neste período.</p>'}
@@ -2954,6 +3091,7 @@ SECTIONS.caixa = () => {
   const ult=confs[confs.length-1];
   return '<div class="panel"><div class="panel-header"><span class="panel-title">🏦 Caixa agora: <span id="caixa-agora" style="color:'+(fm.caixaDisponivel>=0?'inherit':'var(--txt-vermelho)')+'">'+R$(fm.caixaDisponivel)+'</span></span><button class="btn btn-primary" onclick="conferirCaixa()">🧮 Conferir com o valor real</button><button class="btn btn-outline" onclick="abrirSaida()">➖ Registrar saída</button></div>'+
     '<div style="padding:10px 18px;font-size:12.5px;color:var(--cinza-med)">'+(caixaPendente()&&ult?'⚠️ O saldo mudou desde a última conferência. ':'')+(ult?'Última conferência: '+formatarDataBR(ult.data)+' · '+(Math.abs(ult.diferenca)<0.005?'bateu certinho':ult.diferenca<0?'faltaram '+R$(-ult.diferenca):'sobraram '+R$(ult.diferenca)):'Ainda sem conferência. Compare o valor do sistema com o que você tem de verdade.')+'</div></div>'+
+    aReporHtml()+
     renderSeletorPeriodo('caixa',_caixaPeriodo,_caixaCustomIni,_caixaCustomFim)+
     '<div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">Saldo inicial</div><div class="kpi-value">'+R$(r.inicial)+'</div><div class="kpi-sub">Em '+formatarDataBR(per.inicio)+'</div></div>'+
     '<div class="kpi-card verde"><div class="kpi-label">⬆ Entradas</div><div class="kpi-value text-verde">'+R$(r.entradas)+'</div></div>'+
@@ -3226,7 +3364,7 @@ SECTIONS.dashboard = () => {
     ${proximasEntregas.length===0?`<p style="text-align:center;color:var(--cinza-med);padding:20px;font-size:13px">Nenhuma entrega agendada nos próximos ${janelaEntregaDias} dias.</p>`:
     proximasEntregas.map(p=>{const r=rotuloEntrega(p.entrega);return`<div class="divida-item" style="cursor:pointer" tabindex="0" onclick="abrirResumoPedido('${p.id}')" onkeydown="if(event.key==='Enter')this.click()">
       <div class="entrega-info"><strong>${nomeVenda(p)}</strong><div style="font-size:12px;color:var(--cinza-med)">${resumoItensPedido(p)}</div></div>
-      <div class="entrega-tags"><span class="badge" style="background:${r.bg};color:${r.cor};font-weight:700">${r.label}</span>${arteBadge(p)}${statusPagamentoPedido(p)}</div>
+      <div class="entrega-tags"><span class="badge" style="background:${r.bg};color:${r.cor};font-weight:700">${r.label}</span>${arteSeletorHtml(p,true)}${statusPagamentoPedido(p)}</div>
     </div>`;}).join('')}
   </div>`:''}
 
@@ -4306,7 +4444,7 @@ function kanbanPedidosHtml(achados){
       return `<article class="kanban-card" tabindex="0" draggable="true" data-id="${p.id}" onclick="abrirResumoPedido('${p.id}')" onkeydown="if(event.key==='Enter'&&event.target===this)abrirResumoPedido('${p.id}')" ondragstart="event.dataTransfer.setData('text/plain','${p.id}');this.classList.add('arrastando')" ondragend="this.classList.remove('arrastando')">
         <div style="display:flex;justify-content:space-between;gap:6px"><strong>${escHtml(nomeVenda(p))}</strong><span style="font-size:10px;color:var(--cinza-med);white-space:nowrap">${p.id}</span></div>
         <div style="margin:4px 0;color:var(--cinza-med)">${resumoItensPedido(p)}</div>
-        ${p.arte_status?'<div style="margin-bottom:4px">'+arteBadge(p)+'</div>':''}
+        ${(h=>h?'<div style="margin-bottom:4px">'+h+'</div>':'')(arteSeletorHtml(p))}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><strong style="color:var(--txt-verde)">${R$(p.total||0)}</strong>${r?`<span class="badge" style="background:${r.bg};color:${r.cor}">${r.label}</span>`:''}</div>
         ${saldoPedido(p)>0.004?`<div style="font-size:11px;color:var(--txt-vermelho);margin-top:3px">Falta ${R$(saldoPedido(p))}</div>`:''}
         ${prox?`<button class="kanban-avancar" onclick="event.stopPropagation();mudarEtapaPedido('${p.id}','${prox[0]}')">${prox[1]} →</button>`:''}
@@ -4370,6 +4508,7 @@ function desenharResumoPedido(){
         ${prox?`<button class="btn btn-primary" id="drawer-proxima" style="width:100%;justify-content:center;min-height:46px;font-size:14px" onclick="mudarEtapaPedido('${pd.id}','${prox[0]}')">${prox[1]} →</button>`:''}
         ${pd.status==='Cancelado'?`<button class="btn btn-outline" style="width:100%;justify-content:center;min-height:44px" onclick="mudarEtapaPedido('${pd.id}','Em aberto')">Reabrir como orçamento</button>`:''}
       </div>
+      <div class="drawer-bloco"><div class="drawer-rotulo">Arte</div>${artePassosHtml(pd)}</div>
       <div class="drawer-bloco"><div class="drawer-rotulo">Itens</div>
         ${itens.length?itens.map(it=>`<div class="drawer-linha"><span>${+it.qtd||1}× ${escHtml(it.desc||nomeProd(it.prod))}${it.variante?` · ${escHtml(it.variante)}`:''}</span><strong style="white-space:nowrap">${R$(itemCalc(it).tot)}</strong></div>`).join(''):'<span style="color:var(--cinza-med)">Nenhum item</span>'}
       </div>
@@ -4377,9 +4516,6 @@ function desenharResumoPedido(){
         <div class="drawer-linha"><span>Total</span><strong>${R$(total)}</strong></div>
         <div class="drawer-barra"><div style="width:${pct}%"></div></div>
         <div class="drawer-linha"><span>Pago ${R$(pago)}</span><strong style="color:${saldo>0.004?'var(--txt-vermelho)':'var(--txt-verde)'}">${saldo>0.004?'Falta '+R$(saldo):'Quitado'}</strong></div>
-      </div>
-      <div class="drawer-bloco"><div class="drawer-rotulo">Arte</div>
-        <select class="form-select" aria-label="Situação da arte" onchange="mudarArtePedido('${pd.id}',this.value)">${opcoesFiltro(ARTE_STATUS,pd.arte_status||'')}</select>
       </div>
       <div class="drawer-bloco"><div class="drawer-rotulo">Estoque</div>${pedidoSemBaixa(pd)?`<span style="color:var(--txt-vermelho)">⚠️ Os insumos não saíram do estoque</span> <button type="button" class="btn btn-sm btn-outline" style="margin-top:6px" onclick="baixarEstoqueAtrasado('${pd.id}',this)">📦 Baixar estoque agora</button>`:pd.estoque_baixado?'📦 Insumos já baixados':pd.status==='Em aberto'?'Baixa ao confirmar o pedido':'Sem baixa de insumos'}</div>
       ${pd.obs?`<div class="drawer-bloco"><div class="drawer-rotulo">Observações</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${escHtml(pd.obs)}</div></div>`:''}
@@ -4403,7 +4539,7 @@ function pedidoLinhaHtml(p){
         <td class="text-vermelho pc-custo" data-label="Custo">${R$(custoP)}</td>
         <td class="fw-bold pc-lucro" data-label="Lucro" style="color:${lucroP>=0?'var(--txt-roxo)':'var(--txt-vermelho)'}">${R$(lucroP)}</td>
         <td class="pc-pgto" data-label="Pagamento">${statusPgto(p)}</td>
-        <td class="pc-status" data-label="Status">${seletorEtapaHtml(p)}${p.arte_status?'<div style="margin-top:3px">'+arteBadge(p)+'</div>':''}</td>
+        <td class="pc-status" data-label="Status">${seletorEtapaHtml(p)}${(h=>h?'<div class="arte-linha">'+h+'</div>':'')(arteSeletorHtml(p))}</td>
         <td class="text-center pc-est" data-label="Estoque">${p.estoque_baixado?`<span class="badge badge-ok" style="cursor:pointer" onclick="event.stopPropagation();modalVerConsumo('${p.id}')" title="Ver insumos consumidos">📦 Baixado</span>`:'<span class="badge badge-gray">—</span>'}</td>
         <td class="td-actions" onclick="event.stopPropagation()">
           ${PROXIMA_ETAPA[p.status]?`<button class="btn btn-success btn-xs pc-avancar" onclick="mudarEtapaPedido('${p.id}','${PROXIMA_ETAPA[p.status][0]}')" title="${PROXIMA_ETAPA[p.status][1]}"><span class="txt-curto">→ ${ETAPA_CURTA[PROXIMA_ETAPA[p.status][0]]}</span><span class="txt-longo">${PROXIMA_ETAPA[p.status][1]} →</span></button>`:''}
@@ -5161,10 +5297,18 @@ async function enviarOrcamento(id,btn){
 }
 // ── ETAPAS DO PEDIDO ─────────────────────────────────────────
 const ARTE_STATUS=[['','Sem arte para aprovar'],['Pendente','Arte pendente'],['Ajustar','Arte: ajustar'],['Aprovada','Arte aprovada']];
-function arteBadge(p){
-  const a=p.arte_status;
-  if(!a) return '';
-  return `<span class="badge ${a==='Aprovada'?'badge-ok':a==='Ajustar'?'badge-danger':'badge-warn'}">🎨 Arte: ${a.toLowerCase()}</span>`;
+// Situação da arte trocada direto na etiqueta, sem abrir o pedido. Quem não tem arte marcada ganha um botãozinho para marcar.
+function arteSeletorHtml(p,soSeTiver){
+  const a=p.arte_status||'', ativo=p.status!=='Entregue'&&p.status!=='Cancelado';
+  if(!a&&(soSeTiver||!ativo)) return '';
+  const cls=a==='Aprovada'?'badge-ok':a==='Ajustar'?'badge-danger':a?'badge-warn':'arte-vazia';
+  const ops=[['',a?'Sem arte para aprovar':'🎨 Marcar arte'],['Pendente','🎨 Arte pendente'],['Ajustar','🎨 Arte: ajustar'],['Aprovada','🎨 Arte aprovada']];
+  return `<span class="etapa-wrap arte-wrap badge ${cls}" style="padding:0"><select class="etapa-sel badge ${cls}" aria-label="Arte do pedido ${p.id}" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()" onchange="mudarArtePedido('${p.id}',this.value)">${opcoesFiltro(ops,a)}</select></span>`;
+}
+function artePassosHtml(pd){
+  const a=pd.arte_status||'';
+  return '<div class="etapa-passos arte-passos" role="group" aria-label="Situação da arte">'+[['','Sem arte'],['Pendente','Pendente'],['Ajustar','Ajustar'],['Aprovada','Aprovada']].map(([v,r])=>
+    `<button type="button" aria-pressed="${v===a}" data-arte="${v}" onclick="mudarArtePedido('${pd.id}','${v}')">${r}</button>`).join('')+'</div>';
 }
 function artePendente(p){ return (p.arte_status==='Pendente'||p.arte_status==='Ajustar')&&p.status!=='Entregue'&&p.status!=='Cancelado'; }
 async function mudarArtePedido(id,novo){
@@ -5174,6 +5318,7 @@ async function mudarArtePedido(id,novo){
   registrarHistoricoPedido(pd,'Arte alterada',`${ant||'Sem arte'} → ${novo||'Sem arte'}`);
   await salvarItem('pedidos',pd);
   toastDesfazer(novo?`${pd.id}: arte ${novo.toLowerCase()}`:`${pd.id}: sem arte para aprovar`,async()=>{
+    const pd=getItem(DB.pedidos,id); if(!pd) return; // busca de novo: a sincronização pode ter trocado o pedido por uma cópia mais nova
     pd.arte_status=ant;
     registrarHistoricoPedido(pd,'Mudança desfeita',`Arte: ${novo||'Sem arte'} → ${ant||'Sem arte'}`);
     await salvarItem('pedidos',pd);
@@ -5757,7 +5902,7 @@ SECTIONS.compras = () => `
       <tbody>${DB.compras.length===0?`<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--cinza-med)">Nenhuma compra.</td></tr>`:
       DB.compras.slice().reverse().map(c=>`<tr>
         <td class="fw-bold text-azul">${c.id}</td><td>${c.data||'—'}</td>
-        <td>${nomeForn(c.fornecedor)}</td><td>${escHtml(c.produto||'')}${c.materia_prima_id?' <span class="badge badge-ok" style="font-size:9px">📦 estoque</span>':''}${c.tipo==='retirada'?' <span class="badge badge-warn" style="font-size:9px">👤 pessoal</span>':c.saida?' <span class="badge badge-info" style="font-size:9px">'+escHtml(nomeCatSaida(c.categoria))+'</span>':''}</td>
+        <td>${nomeForn(c.fornecedor)}</td><td>${escHtml(c.produto||'')}${c.materia_prima_id?' <span class="badge badge-ok" style="font-size:9px">📦 estoque</span>':''}${c.tipo==='retirada'?' <span class="badge badge-warn" style="font-size:9px">👤 pessoal</span>'+(faltaRepor(c)>0?' <span class="badge badge-danger" style="font-size:9px">🔁 a repor</span>':''):c.saida?' <span class="badge badge-info" style="font-size:9px">'+escHtml(nomeCatSaida(c.categoria))+'</span>':''}</td>
         <td class="text-center">${c.qtd}</td>
         <td class="fw-bold text-vermelho">${R$((+c.qtd||0)*(+c.custo||0))}</td>
         <td><span class="badge badge-info">${c.forma||'—'}</span></td>
