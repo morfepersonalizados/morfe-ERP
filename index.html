@@ -411,6 +411,21 @@ body.tema-escuro .chip-serie[aria-pressed=true]{background:var(--azul-tint);bord
   .caixa-mov,.caixa-dia{padding-left:12px;padding-right:12px}
   .chip{min-height:38px}
 }
+/* BLOCOS QUE ABREM E FECHAM */
+.panel.fechado>:not(.panel-header),.kpi-grid.fechado,.panel.fechado .so-aberto{display:none!important}
+.panel.fechado>.panel-header{border-bottom-color:transparent}
+.panel[data-bloco]>.panel-header{cursor:pointer}
+.panel-title[role=button]{padding:4px 0;border-radius:6px}
+.panel-title[role=button]::before,.bloco-numeros::before,.bloco>summary::before{content:'';display:inline-block;flex:none;width:7px;height:7px;margin:0 10px 2px 3px;border:solid var(--cinza-med);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .12s}
+.panel-title[aria-expanded=true]::before,.bloco-numeros[aria-expanded=true]::before,.bloco[open]>summary::before{transform:rotate(45deg)}
+.panel-title[role=button]:focus-visible,.bloco-numeros:focus-visible,.bloco>summary:focus-visible{outline:2px solid var(--azul-claro);outline-offset:2px}
+.bloco-numeros{display:flex;align-items:center;background:none;border:none;padding:0 4px;margin-bottom:4px;min-height:40px;font:inherit;font-size:13px;font-weight:700;color:var(--txt-azul);cursor:pointer}
+.bloco>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-height:44px;font-size:13px;color:var(--txt-azul)}
+.bloco>summary::-webkit-details-marker{display:none}
+.bloco>summary span{font-size:12px;color:var(--cinza-med)}
+.bloco-periodo{background:var(--cinza-ultra);border-radius:var(--radius-sm);box-shadow:var(--sombra-sm);padding:0 14px;margin-bottom:12px}
+.bloco-opcoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0 12px}
+.exp-filtros>summary{padding:4px 18px 0}
 /* DASHBOARD */
 .hoje-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px 18px 16px}
 .hoje-item{background:var(--azul-tint);border:none;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;color:var(--cinza-escuro);min-height:64px;transition:box-shadow .12s}
@@ -422,8 +437,8 @@ body.tema-escuro .chip-serie[aria-pressed=true]{background:var(--azul-tint);bord
 .dash-2col .panel{margin-bottom:0}
 details.panel>summary{cursor:pointer;list-style:none}
 details.panel>summary::-webkit-details-marker{display:none}
-details.panel>summary .panel-title::before{content:'▸ ';color:var(--cinza-med)}
-details.panel[open]>summary .panel-title::before{content:'▾ '}
+details.panel>summary .panel-title::before{content:'';display:inline-block;width:7px;height:7px;margin:0 10px 2px 3px;border:solid var(--cinza-med);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .12s}
+details.panel[open]>summary .panel-title::before{transform:rotate(45deg)}
 .meta-barra{height:6px;background:var(--cinza-claro);border-radius:3px;overflow:hidden;margin-top:6px}
 .meta-barra div{height:100%;background:var(--azul-claro)}
 .meta-barra div.feita{background:var(--verde-med)}
@@ -1819,7 +1834,7 @@ function openModal(title, bodyHTML, saveFn, saveLabel='Salvar') {
 
 // Aparelho com o sistema aberto há muito tempo fica com a versão velha e pode desfazer correções
 // (ex.: lançar de novo um pagamento já removido). A versão nova avisa as outras para recarregar.
-const VERSAO_APP=2026122201;
+const VERSAO_APP=2026122202;
 function conferirVersaoApp(){
   if(!DB.config) return false;
   const v=+DB.config.versao_app||0;
@@ -1874,6 +1889,9 @@ const TITLES = {
 };
 
 function goTo(sec) {
+  // Veio por um atalho (cartão do Dashboard, busca...) e não pelo menu: mostra tudo aberto desta vez.
+  const alvo=window.event?.target;
+  _atalhoPara=alvo?.closest&&!alvo.closest('.nav-item')?sec:''; _fechouNoAtalho.clear();
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
   document.querySelector(`.nav-item[onclick="goTo('${sec}')"]`)?.classList.add('active');
   currentSection = sec;
@@ -1891,6 +1909,74 @@ function atualizarMenuOpcional(){
     if(el) el.style.display=(DB[tab]||[]).length||currentSection===sec?'':'none';
   });
 }
+// ═══════════════════════════════════════════════════════════════
+// BLOCOS QUE ABREM E FECHAM — vale para todas as telas. Cada painel fecha tocando no
+// título, e o aparelho lembra como ficou. Só esconde na tela: nenhum cálculo muda.
+// ═══════════════════════════════════════════════════════════════
+const CHAVE_BLOCOS='morfe_blocos';
+let _blocos=(()=>{ try{ const b=JSON.parse(localStorage.getItem(CHAVE_BLOCOS)); return b&&typeof b==='object'&&!Array.isArray(b)?b:{}; }catch(e){ return {}; } })();
+let _atalhoPara='';
+const _fechouNoAtalho=new Set();
+function blocoAberto(chave){ return _blocos[chave]!==0||(_atalhoPara===currentSection&&!_fechouNoAtalho.has(chave)); }
+function guardarBloco(chave,aberto){ if(aberto) _fechouNoAtalho.delete(chave); else _fechouNoAtalho.add(chave); _blocos[chave]=aberto?1:0; try{ localStorage.setItem(CHAVE_BLOCOS,JSON.stringify(_blocos)); }catch(e){} }
+// O nome do bloco sem números nem valores: "Clientes (12)" e "Clientes (13)" são o mesmo.
+function chaveBloco(el){ return currentSection+':'+el.textContent.replace(/R\$|[^\p{L} ]/gu,'').replace(/\s+/g,' ').trim().toLowerCase(); }
+function prepararBlocos(){
+  const c=document.getElementById('content'); if(!c||currentSection==='calendario') return; // no calendário o título é o próprio mês
+  const paineis=[...c.querySelectorAll('.panel')].filter(p=>p.tagName!=='DETAILS'&&!p.matches('.kit-card,.csg-card')&&!p.closest('#ficha-det')&&p.querySelector(':scope>.panel-header .panel-title')&&!p.querySelector(':scope>.panel-header').hasAttribute('onclick')&&p.children.length>1);
+  const numeros=[...c.querySelectorAll(':scope>.kpi-grid')];
+  // Tela com um bloco só (ex.: a lista de Clientes): não há o que esconder.
+  if(paineis.length+numeros.length+c.querySelectorAll('details.panel').length>1) paineis.forEach(p=>{
+    const cab=p.querySelector(':scope>.panel-header'), tit=cab.querySelector('.panel-title');
+    if(!p.dataset.bloco) p.dataset.bloco=chaveBloco(tit);
+    if(tit.getAttribute('role')==='button') return;
+    tit.setAttribute('role','button'); tit.tabIndex=0;
+    mostrarBloco(p,blocoAberto(p.dataset.bloco));
+  });
+  numeros.forEach((g,i)=>{
+    if(g.dataset.bloco) return;
+    g.dataset.bloco=currentSection+':numeros'+(i||'');
+    const b=document.createElement('button');
+    b.type='button'; b.className='bloco-numeros'; b.textContent=g.dataset.titulo||'Resumo em números';
+    b.onclick=()=>{ const abrir=g.classList.contains('fechado'); guardarBloco(g.dataset.bloco,abrir); mostrarBloco(g,abrir); };
+    g.before(b);
+    mostrarBloco(g,blocoAberto(g.dataset.bloco));
+  });
+  c.querySelectorAll('details.panel,details.bloco').forEach(d=>{
+    if(d.dataset.bloco) return;
+    d.dataset.bloco=d.dataset.nome?currentSection+':'+d.dataset.nome:chaveBloco(d.querySelector('summary .panel-title')||d.querySelector('summary'));
+    if(d.dataset.bloco in _blocos) d.open=_blocos[d.dataset.bloco]===1;
+  });
+}
+function mostrarBloco(el,abrir){
+  const estava=el.classList.contains('fechado');
+  el.classList.toggle('fechado',!abrir);
+  (el.matches('.kpi-grid')?el.previousElementSibling:el.querySelector(':scope>.panel-header .panel-title')).setAttribute('aria-expanded',abrir);
+  // O gráfico não consegue se medir escondido: desenha de novo ao abrir.
+  if(abrir&&estava) el.querySelectorAll('.graf').forEach(g=>{ const sp=_graf.get(g)?.spec; if(sp) desenharGrafico(g,sp,false); });
+}
+function alternarBloco(p){ const abrir=p.classList.contains('fechado'); guardarBloco(p.dataset.bloco,abrir); mostrarBloco(p,abrir); }
+// Quem pula para uma parte da tela (ex.: "ver movimentos") precisa encontrar o bloco aberto.
+function abrirBlocoDe(el){ const p=el?.closest('.panel.fechado'); if(p) alternarBloco(p); }
+function iniciarBlocos(){
+  const c=document.getElementById('content');
+  c.addEventListener('click',e=>{
+    const sm=e.target.closest('summary');
+    if(sm){ const d=sm.parentElement; if(d.dataset.bloco) guardarBloco(d.dataset.bloco,!d.open); return; }
+    const cab=e.target.closest('.panel-header'), p=cab?.parentElement;
+    if(!p?.dataset.bloco) return;
+    // Botão ou busca do cabeçalho: usa sem fechar e, se o bloco estava fechado, abre para mostrar o resultado.
+    if(e.target.closest('button,a,input,select,label,textarea')){ if(p.isConnected) abrirBlocoDe(p); return; }
+    if(e.target!==cab&&e.target.querySelector('button,input,select')) return; // vão entre os botões
+    alternarBloco(p);
+  });
+  c.addEventListener('input',e=>{ if(e.target.closest('.panel-header')) abrirBlocoDe(e.target); });
+  c.addEventListener('keydown',e=>{
+    if((e.key==='Enter'||e.key===' ')&&e.target.matches('.panel-title[role=button]')){ e.preventDefault(); alternarBloco(e.target.closest('.panel')); }
+  });
+  new MutationObserver(prepararBlocos).observe(c,{childList:true,subtree:true});
+}
+iniciarBlocos();
 function render(sec) {
   atualizarMenuOpcional();
   document.getElementById('page-title').textContent = TITLES[sec] || sec;
@@ -2704,8 +2790,8 @@ function expCalcular(){
   return {ini,fim,validas,baldes,ind,comps,metricas,series};
 }
 function exploradorEsqueletoHtml(){
-  return '<div class="panel-header"><span class="panel-title">📈 Faturamento, lucro e despesas</span><div class="exp-linha"><button class="chip" id="exp-t-linha" aria-pressed="false" onclick="expSet({tipo:\'linha\'})">Linhas</button><button class="chip" id="exp-t-barras" aria-pressed="false" onclick="expSet({tipo:\'barras\'})">Barras</button></div></div>'+
-    '<div class="exp-barra" id="exp-controles"></div><div class="exp-tiles" id="exp-tiles"></div><div class="graf" id="exp-graf"></div>'+
+  return '<div class="panel-header"><span class="panel-title">📈 Faturamento, lucro e despesas</span><div class="exp-linha so-aberto"><button class="chip" id="exp-t-linha" aria-pressed="false" onclick="expSet({tipo:\'linha\'})">Linhas</button><button class="chip" id="exp-t-barras" aria-pressed="false" onclick="expSet({tipo:\'barras\'})">Barras</button></div></div>'+
+    '<details class="bloco exp-filtros" data-nome="filtros do grafico"><summary>🎛️ <strong>Período e filtros</strong><span id="exp-filtros-resumo"></span></summary><div class="exp-barra" id="exp-controles"></div></details><div class="exp-tiles" id="exp-tiles"></div><div class="graf" id="exp-graf"></div>'+
     '<div class="graf-dica">Passe o dedo ou o mouse para ver os valores. Toque num ponto para ver o que formou aquele número.</div><div id="exp-detalhe"></div>'+
     '<details style="margin:0 18px 14px" id="exp-det-tabela"><summary style="cursor:pointer;font-size:12.5px;font-weight:600;padding:6px 0">Ver em tabela</summary><div id="exp-tabela"></div></details>';
 }
@@ -2751,6 +2837,7 @@ function atualizarExplorador(animar=true){
       _exp.comparar.filter(x=>x.tipo==='custom').map(x=>'<button class="chip" aria-pressed="true" title="Tirar esta comparação" onclick="expRemoverCustom(\''+x.ini+'\')">Desde '+brCurto(x.ini)+' ✕</button>').join('')+
       '<label class="chip" style="position:relative">+ Outro período<input type="date" aria-label="Início do período para comparar" style="position:absolute;inset:0;opacity:0;cursor:pointer" onchange="expAddCustom(this.value)"></label></div>'+
     (c.comps.length?'<div class="exp-linha" style="font-size:11.5px;color:var(--cinza-med)"><span>━ '+brCurto(c.ini)+' a '+brCurto(c.fim)+'</span>'+c.comps.map((x,i)=>'<span style="margin-left:8px">'+['╍','┈','╌'][i]+' '+escHtml(x.nome)+': '+brCurto(x.ini)+' a '+brCurto(x.fim)+'</span>').join('')+'</div>':'');
+  document.getElementById('exp-filtros-resumo').textContent=(_exp.preset==='custom'?brCurto(c.ini)+' a '+brCurto(c.fim):EXP_PRESETS.find(p=>p[0]===_exp.preset)?.[1]||'')+', por '+(EXP_GRANS.find(g=>g[0]===_exp.gran)?.[1]||'').toLowerCase()+(c.comps.length?', comparando':'');
   // totais
   const compPrim=c.comps[0];
   document.getElementById('exp-tiles').innerHTML=c.metricas.map(m=>{
@@ -3099,7 +3186,7 @@ SECTIONS.caixa = () => {
     (Math.abs(r.ajustes)>0.004?'<div class="kpi-card amarelo"><div class="kpi-label">Diferenças conferidas</div><div class="kpi-value">'+(r.ajustes>0?'+':'−')+' '+R$(Math.abs(r.ajustes))+'</div></div>':'')+
     '<div class="kpi-card roxo"><div class="kpi-label">Saldo final</div><div class="kpi-value" id="caixa-final">'+R$(r.final)+'</div><div class="kpi-sub">Em '+formatarDataBR(per.fim)+'</div></div></div>'+
     '<div class="panel"><div class="panel-header"><span class="panel-title">🧭 Para onde foi o dinheiro</span></div><div class="pof">'+paraOndeFoiHtml(per.inicio,per.fim)+'</div></div>'+
-    '<div class="panel" id="fech-painel"><div class="panel-header"><span class="panel-title">📅 Quanto deveria ter em caixa</span><div class="exp-linha" id="fech-grans"></div></div><div class="fech-consulta"><label for="fech-data">Em qual dia?</label><input class="form-input" type="date" id="fech-data" max="'+hojeLocalStr()+'" value="'+_fech.data+'" onchange="_fech.data=this.value;desenharFechamentos()"><span id="fech-resposta" aria-live="polite"></span></div><div style="padding:10px 0 0" id="fech-lista"></div></div>'+
+    '<div class="panel" id="fech-painel"><div class="panel-header"><span class="panel-title">📅 Quanto deveria ter em caixa</span><div class="exp-linha so-aberto" id="fech-grans"></div></div><div class="fech-consulta"><label for="fech-data">Em qual dia?</label><input class="form-input" type="date" id="fech-data" max="'+hojeLocalStr()+'" value="'+_fech.data+'" onchange="_fech.data=this.value;desenharFechamentos()"><span id="fech-resposta" aria-live="polite"></span></div><div style="padding:10px 0 0" id="fech-lista"></div></div>'+
     '<div class="panel"><div class="panel-header"><span class="panel-title">Entradas e saídas no período</span></div><div class="graf" id="caixa-graf"></div><div class="graf-dica">Toque numa barra para ver só aquele período na lista abaixo.</div></div>'+
     '<div class="panel"><div class="panel-header"><span class="panel-title">Movimentos</span></div><div class="filtros-lista"><input class="search-input" type="search" aria-label="Buscar movimentos" placeholder="🔍 Pedido, cliente ou descrição..." value="'+escHtml(_caixaFiltro.q)+'" oninput="_caixaFiltro.q=this.value;_caixaLimite=100;desenharListaCaixa()"><select class="form-select" aria-label="Tipo de movimento" onchange="_caixaFiltro.tipo=this.value;_caixaLimite=100;desenharListaCaixa()">'+opcoesFiltro([['','Tudo'],['entrada','Só entradas'],['saida','Só saídas'],['ajuste','Só conferências']],_caixaFiltro.tipo)+'</select></div><div class="filtros-resumo" id="caixa-resumo" aria-live="polite"></div><div id="caixa-lista"></div></div>'+
     '<details class="panel" '+(window.innerWidth>768?'open':'')+'><summary class="panel-header"><span class="panel-title">🧮 Histórico de conferências ('+confs.length+')</span><span style="font-size:12px">Faltou: <strong style="color:var(--txt-vermelho)">'+R$(-faltas)+'</strong> · Sobrou: <strong style="color:var(--txt-verde)">'+R$(sobras)+'</strong></span></summary>'+
@@ -3133,6 +3220,7 @@ function fechamentosCaixa(gran,limite){
 function fechSetGran(g){ _fech.gran=g; _fech.limite=12; desenharFechamentos(); }
 function fechVerMovimentos(ini,fim,titulo){
   _caixaBucket={ini,fim,titulo}; _caixaLimite=100; desenharListaCaixa();
+  abrirBlocoDe(document.getElementById('caixa-resumo'));
   document.getElementById('caixa-resumo')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
 }
 function desenharFechamentos(){
@@ -3159,7 +3247,7 @@ function iniciarTelaCaixa(){
   desenharGrafico(el,{titulo:'Entradas e saídas',rotulos:bs.map(b=>b.rotulo),titulosIdx:bs.map(b=>b.titulo),tipo:'barras',
     series:[{id:'ent',nome:'Entradas',cor:'--s2',valores:bs.map(b=>soma(b,'entrada'))},{id:'sai',nome:'Saídas',cor:'--s4',valores:bs.map(b=>soma(b,'saida'))}],
     selecionado:(()=>{ const i=_caixaBucket?bs.findIndex(b=>b.ini===_caixaBucket.ini):-1; return i<0?null:i; })(),
-    aoSelecionar:i=>{ _caixaBucket=_caixaBucket&&_caixaBucket.ini===bs[i].ini?null:bs[i]; grafMarcarSelecao(el,_caixaBucket?i:null); _caixaLimite=100; desenharListaCaixa(); }});
+    aoSelecionar:i=>{ _caixaBucket=_caixaBucket&&_caixaBucket.ini===bs[i].ini?null:bs[i]; grafMarcarSelecao(el,_caixaBucket?i:null); if(_caixaBucket) abrirBlocoDe(document.getElementById('caixa-resumo')); _caixaLimite=100; desenharListaCaixa(); }});
   desenharListaCaixa();
 }
 function desenharListaCaixa(){
@@ -3339,9 +3427,6 @@ SECTIONS.dashboard = () => {
   return `
   ${painelHojeHtml(criticosMP)}
   ${renderSeletorPeriodo('dash',_dashPeriodo,_dashCustomIni,_dashCustomFim)}
-  <div style="background:var(--dourado-claro);color:var(--txt-dourado);padding:8px 14px;border-radius:8px;font-size:12px;margin-bottom:12px">
-    📅 ${per.label} — ${formatarDataBR(per.inicio)} até ${formatarDataBR(per.fim)}
-  </div>
   <div class="kpi-grid">
     <div class="kpi-card verde kpi-click" role="button" tabindex="0" onclick="abrirKpiVendas('periodo')" onkeydown="if(event.key==='Enter')this.click()"><div class="kpi-label">Receita</div><div class="kpi-value">${R$(receitaPeriodo)}</div><div class="kpi-sub">${vendasPeriodo.length} venda${vendasPeriodo.length!==1?'s':''}${variacaoReceita!==null?` · <span style="color:${variacaoReceita>=0?'var(--verde-med)':'var(--vermelho)'};font-weight:700">${variacaoReceita>=0?'↑':'↓'} ${Math.abs(variacaoReceita).toFixed(0)}%</span> vs mês ant.`:''}</div></div>
     <div class="kpi-card ${lucroLiquidoPeriodo>=0?'':'vermelho'} kpi-click" role="button" tabindex="0" onclick="abrirKpiLucro()" onkeydown="if(event.key==='Enter')this.click()"><div class="kpi-label">Lucro Líquido</div><div class="kpi-value ${lucroLiquidoPeriodo>=0?'text-verde':'text-vermelho'}">${R$(lucroLiquidoPeriodo)}</div><div class="kpi-sub">Receita − CPV − Custos Fixos</div></div>
@@ -3357,7 +3442,7 @@ SECTIONS.dashboard = () => {
   ${DB.pedidos.some(p=>p.entrega && p.status!=='Entregue' && p.status!=='Cancelado')?`<div class="panel">
     <div class="panel-header">
       <span class="panel-title">🚚 Próximas Entregas</span>
-      <div style="display:flex;gap:5px">
+      <div class="so-aberto" style="display:flex;gap:5px">
         ${[3,7,14,30].map(d=>`<button class="btn ${janelaEntregaDias===d?'btn-primary':'btn-outline'} btn-sm" onclick="mudarJanelaEntregas(${d})">${d}d</button>`).join('')}
       </div>
     </div>
@@ -3371,7 +3456,7 @@ SECTIONS.dashboard = () => {
   ${DB.apagar.some(apagarAberta)?`<div class="panel">
     <div class="panel-header">
       <span class="panel-title">📤 Contas a Pagar</span>
-      <div style="display:flex;gap:5px">
+      <div class="so-aberto" style="display:flex;gap:5px">
         ${[3,7,14,30].map(d=>`<button class="btn ${janelaContasDias===d?'btn-primary':'btn-outline'} btn-sm" onclick="mudarJanelaContas(${d})">${d}d</button>`).join('')}
       </div>
     </div>
@@ -3432,7 +3517,7 @@ SECTIONS.dashboard = () => {
     </div>
   </div>
 
-  <div class="kpi-grid">
+  <div class="kpi-grid" data-titulo="Caixa e capital de giro">
     <div class="kpi-card kpi-click ${fm.caixaDisponivel>=0?'azul':'vermelho'}" role="button" tabindex="0" onclick="goTo('caixa')" onkeydown="if(event.key==='Enter')this.click()" style="border-left-color:${fm.caixaDisponivel>=0?'var(--azul-claro)':'var(--vermelho)'}"><div class="kpi-label">Caixa Disponível</div><div class="kpi-value ${fm.caixaDisponivel>=0?'':'text-vermelho'}">${R$(fm.caixaDisponivel)}</div><div class="kpi-sub">Ver entradas e saídas e conferir</div></div>
     <div class="kpi-card ${fm.capitalGiro>=0?'roxo':'vermelho'}"><div class="kpi-label">Capital de Giro</div><div class="kpi-value">${R$(fm.capitalGiro)}</div><div class="kpi-sub">Ativo circulante − A Pagar</div></div>
   </div>
@@ -6429,14 +6514,15 @@ function custosFixosNoPeriodo(inicio,fim){
 }
 function renderSeletorPeriodo(prefixo,presetAtual,customIni,customFim){
   const presets=[['hoje','Hoje'],['7dias','7 dias'],['mes','Este Mês'],['mesant','Mês Anterior'],['ano','Este Ano'],['tudo','Tudo'],['custom','Personalizado']];
-  return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+  const per=prefixo==='caixa'?caixaPeriodo():getPeriodoAtual(presetAtual,customIni,customFim);
+  return `<details class="bloco bloco-periodo" data-nome="periodo"><summary>📅 <strong>${per.label}</strong><span>${formatarDataBR(per.inicio)}${per.fim!==per.inicio?' até '+formatarDataBR(per.fim):''}</span></summary><div class="bloco-opcoes">
     ${presets.map(([v,l])=>`<button class="btn btn-sm ${presetAtual===v?'btn-primary':'btn-outline'}" onclick="setPeriodo('${prefixo}','${v}')">${l}</button>`).join('')}
     ${presetAtual==='custom'?`
       <input type="date" value="${customIni||''}" onchange="setPeriodoCustom('${prefixo}','inicio',this.value)" style="padding:6px 8px;border:1.5px solid var(--cinza-claro);border-radius:6px;font-size:12px">
       <span style="font-size:12px;color:var(--cinza-med)">até</span>
       <input type="date" value="${customFim||''}" onchange="setPeriodoCustom('${prefixo}','fim',this.value)" style="padding:6px 8px;border:1.5px solid var(--cinza-claro);border-radius:6px;font-size:12px">
     `:''}
-  </div>`;
+  </div></details>`;
 }
 let _dashPeriodo='mes', _dashCustomIni=null, _dashCustomFim=null;
 let _drePeriodo='mes', _dreCustomIni=null, _dreCustomFim=null;
@@ -8794,9 +8880,6 @@ SECTIONS.relatorios = () => {
   window._relatorioAtual={rC,rP,nomeChaveCliente,per};
   return`
   ${renderSeletorPeriodo('rel',_relPeriodo,_relCustomIni,_relCustomFim)}
-  <div style="background:var(--dourado-claro);color:var(--txt-dourado);padding:8px 14px;border-radius:8px;font-size:12px;margin-bottom:12px">
-    📅 ${per.label} — ${formatarDataBR(per.inicio)} até ${formatarDataBR(per.fim)}
-  </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
     <button class="btn btn-outline btn-sm" onclick="exportarCSV(DB.vendas,'vendas')">📊 Vendas CSV</button>
     <button class="btn btn-outline btn-sm" onclick="exportarCSV(DB.clientes,'clientes')">📊 Clientes CSV</button>
@@ -8963,7 +9046,7 @@ SECTIONS.config = () => {
       <div class="form-grid">
         <div class="form-group"><label class="form-label">Meta Mensal (R$)</label><input class="form-input" id="cfg-meta" type="number" value="${DB.config?.meta_mensal||5000}"></div>
         <div class="form-group"><label class="form-label">Meta de Lucro Mensal (R$) — opcional</label><input class="form-input" id="cfg-metalucro" type="number" value="${DB.config?.meta_lucro_mensal||''}" placeholder="Ex: 2000"></div>
-        <div class="form-group"><label class="form-label">Taxa PIX (%)</label><input class="form-input" id="cfg-pix" type="number" step="0.1" value="${DB.config?.taxa_pix||0}"></div>
+        <div class="form-group"><label class="form-label">Taxa PIX (%)</label><input class="form-input" id="cfg-taxa-pix" type="number" step="0.1" value="${(v=>v>100?0:v)(DB.config?.taxa_pix||0)}"></div>
         <div class="form-group"><label class="form-label">Taxa Débito (%)</label><input class="form-input" id="cfg-deb" type="number" step="0.1" value="${DB.config?.taxa_debito||1.5}"></div>
         <div class="form-group"><label class="form-label">Taxa Crédito 1x (%)</label><input class="form-input" id="cfg-cr1" type="number" step="0.1" value="${DB.config?.taxa_credito1||2.5}"></div>
         <div class="form-group"><label class="form-label">Taxa do cartão no link Mercado Pago (%)</label><input class="form-input" id="cfg-link-cartao" type="number" step="0.01" min="0" max="49" value="${taxaLinkCartao()}"><small style="font-size:11px;color:var(--cinza-med)">Somada ao valor do cliente que paga no cartão. Confira a sua em Mercado Pago → Seu negócio → Custos.</small></div>
@@ -9220,7 +9303,7 @@ async function salvarConfig(){
   DB.config.cidade=document.getElementById('cfg-cidade').value;
   DB.config.meta_mensal=parseFloat(document.getElementById('cfg-meta').value)||5000;
   DB.config.meta_lucro_mensal=parseFloat(document.getElementById('cfg-metalucro').value)||0;
-  DB.config.taxa_pix=parseFloat(document.getElementById('cfg-pix').value)||0;
+  DB.config.taxa_pix=parseFloat(document.getElementById('cfg-taxa-pix').value)||0;
   DB.config.taxa_debito=parseFloat(document.getElementById('cfg-deb').value)||1.5;
   DB.config.taxa_credito1=parseFloat(document.getElementById('cfg-cr1').value)||2.5;
   DB.config.taxa_link_cartao=parseFloat(document.getElementById('cfg-link-cartao').value)||4.98;
