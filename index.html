@@ -1837,7 +1837,7 @@ function openModal(title, bodyHTML, saveFn, saveLabel='Salvar') {
 
 // Aparelho com o sistema aberto há muito tempo fica com a versão velha e pode desfazer correções
 // (ex.: lançar de novo um pagamento já removido). A versão nova avisa as outras para recarregar.
-const VERSAO_APP=2026122402;
+const VERSAO_APP=2026122403;
 function conferirVersaoApp(){
   if(!DB.config) return false;
   const v=+DB.config.versao_app||0;
@@ -4526,7 +4526,7 @@ function kanbanPedidosHtml(achados){
   return ETAPAS_PEDIDO.map(etapa=>{
     let daEtapa=achados.filter(p=>p.status===etapa);
     const soma=daEtapa.reduce((s,p)=>s+(+p.total||0),0), qtd=daEtapa.length;
-    if(etapa==='Entregue') daEtapa=daEtapa.slice(0,15);
+    if(etapa==='Entregue') daEtapa=daEtapa.slice(0,_pedEnt);
     else daEtapa=daEtapa.slice().sort((a,b)=>String(a.entrega?normalizarData(a.entrega):'9').localeCompare(String(b.entrega?normalizarData(b.entrega):'9')));
     const cards=daEtapa.map(p=>{
       const r=p.entrega&&etapa!=='Entregue'?rotuloUrgencia(p.entrega,hoje):null, prox=PROXIMA_ETAPA[etapa];
@@ -4543,7 +4543,7 @@ function kanbanPedidosHtml(achados){
     return `<section class="kanban-col" aria-label="${etapa}" ondragover="event.preventDefault();this.classList.add('alvo')" ondragleave="this.classList.remove('alvo')" ondrop="soltarPedidoQuadro(event,this,'${etapa}')">
       <h3><span>${etapa} (${qtd})</span><span style="font-weight:600">${R$(soma)}</span></h3>
       ${cards||'<div style="font-size:11px;color:var(--cinza-med);text-align:center;padding:14px 4px">Nenhum pedido</div>'}
-      ${oculto>0?`<div style="font-size:11px;color:var(--cinza-med);text-align:center;padding:4px">+${oculto} na lista</div>`:''}
+      ${oculto>0?`<button type="button" class="pf-mais" onclick="_pedEnt+=15;atualizarListaPedidos()">Mostrar mais (${oculto})</button>`:''}
     </section>`;
   }).join('');
 }
@@ -4645,7 +4645,7 @@ function atualizarListaPedidos(){
   const corpo=document.getElementById('ped-lista-corpo');
   if(!corpo) return;
   const ativos=Object.values(_fPed).some(Boolean);
-  const achados=DB.pedidos.filter(p=>pedidoPassaFiltro(p,_fPed)).reverse();
+  const achados=DB.pedidos.filter(p=>pfPassa(p,_fPed)).reverse();
   const noQuadro=_pedVisao==='quadro';
   document.getElementById('ped-kanban').style.display=noQuadro?'':'none';
   document.getElementById('ped-lista-tabela').style.display=noQuadro?'none':'';
@@ -4682,8 +4682,9 @@ SECTIONS.pedidos = () => {
         ${mpBotaoPedidos()}
         <button class="btn btn-success" onclick="novoPedidoOrc()">+ Novo Pedido</button>
       </div></div>
-    <div class="filtros-lista">
-      <input class="search-input" id="ped-busca" type="search" placeholder="🔍 Nº, cliente, telefone ou produto..." aria-label="Buscar pedidos" value="${String(_fPed.q).replace(/"/g,'&quot;')}" oninput="filtrarPedidos('q',this.value)">
+    <div id="ped-fi"></div>
+    <div class="pf-busca"><input class="search-input" id="ped-busca" type="search" placeholder="🔍 Nº, cliente, telefone ou produto..." aria-label="Buscar pedidos" value="${String(_fPed.q).replace(/"/g,'&quot;')}" oninput="filtrarPedidos('q',this.value)"><button type="button" class="btn btn-outline" id="ped-mais-b" onclick="_pfMais=!_pfMais;atualizarListaPedidos()">Mais filtros</button></div>
+    <div class="filtros-lista" id="ped-mais-f" hidden>
       <select class="form-select" aria-label="Filtrar por etapa" onchange="filtrarPedidos('etapa',this.value)">${opcoesFiltro([['','Etapa'],['andamento','Em andamento'],...['Em aberto','Confirmado','Em produção','Pronto','Entregue','Cancelado'].map(s=>[s,s])],_fPed.etapa)}</select>
       <select class="form-select" aria-label="Filtrar por pagamento" onchange="filtrarPedidos('pgto',this.value)">${opcoesFiltro([['','Pagamento'],['receber','A receber (confirmados)'],['pendente','Nada pago'],['parcial','Pago em parte'],['pago','Pago']],_fPed.pgto)}</select>
       <select class="form-select" aria-label="Filtrar por entrega" onchange="filtrarPedidos('entrega',this.value)">${opcoesFiltro([['','Entrega'],['atrasada','Atrasada'],['hoje','Entrega hoje'],['7d','Próximos 7 dias'],['sem','Sem data']],_fPed.entrega)}</select>
@@ -9757,6 +9758,20 @@ body.tema-escuro :is(.cx-pt,.cx-le) .venda{background:#5fe0a0}body.tema-escuro :
 .kanban-card[data-id]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.kanban-card.indo{opacity:.35}.voa{position:fixed!important;left:0;top:0;z-index:9000;pointer-events:none;margin:0!important;box-shadow:0 14px 34px rgb(0 0 0/.28)!important}.arrasta,.arrasta *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}.arrasta .kanban{scroll-snap-type:none}.prod-fora .kanban-col{min-height:130px}.prod-quadro .kanban-card{display:grid;gap:6px;justify-items:stretch}.prod-quadro .badge{justify-self:start}
 /* com janela aberta, o aviso (e o Desfazer) sobe: embaixo ele tapava o botão Salvar */
 body:has(#modal-overlay.open) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%) translateY(-140px)}body:has(#modal-overlay.open) #toast.show{transform:translateX(-50%) translateY(0)}
+/* Pedidos: caixas de cima baixinhas, filtros de um toque e quadro do tamanho da tela */
+.ped-num{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}.ped-num .kpi-card[class]{padding:7px 13px;border-radius:13px}.ped-num .kpi-label{margin:0;font-size:13.5px;line-height:1.3}.ped-num .kpi-value{font-size:19px;line-height:1.25;margin:0}.ped-num .kpi-sub{font-size:12.5px;line-height:1.25;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ped-fi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 18px 0}#ped-fi .cx-hoje{white-space:nowrap}
+.pf-busca{display:flex;gap:8px;padding:8px 18px 0}.pf-busca .search-input{flex:1;min-width:0;min-height:44px;font-size:15px}.pf-busca .btn{flex:none;min-height:44px}#ped-mais-f{padding:8px 18px 0;border:0}#ped-mais-f[hidden]{display:none}#ped-mais-f .form-select{min-height:44px}
+#ped-lista-resumo{padding:4px 18px;min-height:32px}
+#ped-kanban{padding:2px 14px 14px;gap:9px}#ped-kanban .kanban-col{height:var(--qh,480px);min-height:0;overflow-y:auto;padding:0 9px 6px;scrollbar-width:thin;scrollbar-color:var(--linha) transparent}#ped-kanban h3{position:sticky;top:0;z-index:2;background:var(--fundo);margin:0 -9px 8px;padding:9px 12px 7px;font-size:15px;line-height:1.3}
+#ped-kanban .kanban-card{padding:9px 11px;margin-bottom:7px;font-size:13.5px;line-height:1.35}#ped-kanban .kanban-card>div{margin-top:0!important;margin-bottom:3px!important}#ped-kanban .kanban-avancar{margin-top:5px;min-height:38px;font-size:13.5px}
+.pf-mais{width:100%;min-height:42px;border:1.5px dashed var(--linha);border-radius:11px;background:none;color:var(--tinta);font:600 13.5px 'Red Hat Text',system-ui,sans-serif;cursor:pointer}
+/* No computador: rótulo e valor na mesma linha, e a busca sobe para a linha do mês, para o quadro caber inteiro na tela */
+@media(min-width:1181px){.ped-num .kpi-card[class]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px;padding:5px 12px}.ped-num .kpi-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ped-num .kpi-value{font-size:17px}.ped-num .kpi-sub{grid-column:1/-1}
+.panel:has(>#ped-fi){display:grid;grid-template-columns:auto minmax(0,1fr)}.panel:has(>#ped-fi)>*{grid-column:1/-1}.panel:has(>#ped-fi)>.panel-header{padding-top:8px;padding-bottom:8px}.panel:has(>#ped-fi)>#ped-fi{display:contents}#ped-fi .cx-cab{grid-column:1;grid-row:2;padding:9px 0 0 18px}.panel:has(>#ped-fi)>.pf-busca{grid-column:2;grid-row:2;padding:9px 18px 0 14px}#ped-fi .cx-fi{grid-column:1/-1;grid-row:3;padding:7px 18px 0}.pf-busca .search-input,.pf-busca .btn{min-height:40px;height:40px}.panel.fechado:has(>#ped-fi){display:block}}
+@media(max-width:1180px){.ped-num{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+@media(max-width:700px){.ped-num{grid-template-columns:repeat(2,minmax(0,1fr))}#ped-fi{padding:10px 12px 0}#ped-fi .cx-cab{gap:5px}#ped-fi .cx-cab h2{font-size:16px;line-height:1.15}#ped-fi .cx-hoje{padding:0 9px;min-height:44px}#ped-fi .cx-fi{width:calc(100% + 24px);margin:0 -12px;padding:2px 12px}#ped-fi .cx-fi button{min-height:44px}.pf-busca{padding:8px 12px 0}#ped-mais-f{padding:8px 12px 0}#ped-kanban{padding:2px 12px 12px}#ped-kanban .kanban-avancar{min-height:44px}}
+@media(min-width:1181px){#content:has(.visao-ped #ped-v-quadro[aria-pressed=true]){padding-bottom:0}#content:has(.visao-ped #ped-v-quadro[aria-pressed=true]) .panel:has(>#ped-fi){margin-bottom:0}}
 </style>
 <script>
 // Visual novo: menu, topo, cores, ícones, barra do celular, feriados e orçamento. Nenhuma conta nem gravação mora aqui.
@@ -10201,4 +10216,39 @@ enviarParaSheets=(antes=>async function(acao,tab,dados,id){ if(acao==='upsert'&&
 // Voltou para o sistema (trocou de app, destravou o celular): busca o que o outro aparelho fez, sem esperar os 3 minutos
 const voltouAgora=()=>{ if(document.visibilityState==='visible'&&_isLoggedIn&&!_isSyncing&&navigator.onLine&&_ultimaSincronizacao&&Date.now()-Date.parse(_ultimaSincronizacao)>60000) sincronizarSheets(); };
 document.addEventListener('visibilitychange',voltouAgora); addEventListener('focus',voltouAgora); addEventListener('pageshow',voltouAgora);
+// ---------- Pedidos: mês, filtros de um toque com quantidade e quadro do tamanho da tela (como no calendário) ----------
+// _pedMes: null = mês de hoje; '' = todos os meses; 'AAAA-MM' = o mês escolhido
+let _pedMes=null, _pedEnt=15, _pfMais=false; const PF_ROLA={};
+const PF_CHIPS=[['tudo','Tudo',{}],['andamento','Em andamento',{etapa:'andamento'}],['atrasada','Atrasados',{entrega:'atrasada'}],['hoje','Para hoje',{entrega:'hoje'}],['7d','Próximos 7 dias',{entrega:'7d'}],['receber','Falta receber',{pgto:'receber'}],['arte','Arte a resolver',{arte:'pendente'}],['Entregue','Entregues',{etapa:'Entregue'}],['Cancelado','Cancelados',{etapa:'Cancelado'}]];
+const pfMesAtual=()=>_pedMes===null?hojeLocalStr().slice(0,7):_pedMes, pfAtivo=p=>p.status!=='Entregue'&&p.status!=='Cancelado';
+// O que ainda está para resolver vale para qualquer mês, e a busca procura em tudo
+const pfSemMes=f=>!!(f.q||f.entrega||f.pgto==='receber'||f.arte==='pendente'||f.etapa==='andamento');
+// Do mês: feito, marcado para entregar ou entregue nele. No mês de hoje entra também tudo o que ainda não terminou.
+function pfDoMes(p){ const m=pfMesAtual(); if(!m) return true; if(m===hojeLocalStr().slice(0,7)&&pfAtivo(p)) return true;
+  if([p.data,p.entrega].some(d=>d&&String(normalizarData(d)).startsWith(m))) return true;
+  if(p.status!=='Entregue'||!Array.isArray(p.historico)) return false; const h=p.historico.filter(x=>/→ Entregue/.test(x.detalhe||'')).at(-1); return !!h&&new Date(h.em).toLocaleDateString('sv-SE',{timeZone:'America/Manaus'}).startsWith(m); }
+const pfPassa=(p,f)=>pedidoPassaFiltro(p,f)&&(pfSemMes(f)||pfDoMes(p));
+const pfIgual=c=>['etapa','pgto','entrega','arte'].every(k=>(_fPed[k]||'')===(c[k]||''));
+function pfZera(){ _fPedLimite=50; _pedEnt=15; for(const k in PF_ROLA) if(k!=='lado') delete PF_ROLA[k]; }
+function pfChip(k){ const c=PF_CHIPS.find(x=>x[0]===k)[2]; _fPed={...FILTRO_PED_VAZIO,q:_fPed.q,...c}; pfZera(); atualizarListaPedidos(); }
+function pfMes(n){ if(n===0) _pedMes=null; else if(n==='todos') _pedMes=_pedMes===''?null:''; else { const [a,m]=(pfMesAtual()||hojeLocalStr().slice(0,7)).split('-').map(Number), d=new Date(a,m-1+n,1); _pedMes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); if(_pedMes===hojeLocalStr().slice(0,7)) _pedMes=null; } pfZera(); atualizarListaPedidos(); }
+function pfDesenha(){ const cx=document.getElementById('ped-fi'); if(!cx) return; const foco=cx.contains(document.activeElement)?document.activeElement.dataset.k:'', lado=cx.querySelector('.cx-fi')?.scrollLeft||0, m=pfMesAtual(), noQ=_pedVisao==='quadro';
+  const nome=m?new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'Todos os meses', conta=c=>DB.pedidos.filter(p=>pfPassa(p,{...FILTRO_PED_VAZIO,q:_fPed.q,...c})).length;
+  cx.innerHTML=`<div class="cx-cab"><button type="button" class="cx-seta" data-k="m-" onclick="pfMes(-1)" aria-label="Mês anterior">${ic('caret-left')}</button><h2>${nome[0].toUpperCase()+nome.slice(1)}</h2><button type="button" class="cx-seta" data-k="m+" onclick="pfMes(1)" aria-label="Próximo mês">${ic('caret-right')}</button>${m&&_pedMes!==null?'<button type="button" class="cx-hoje" data-k="mh" onclick="pfMes(0)">Este mês</button>':''}<button type="button" class="cx-hoje" data-k="mt" onclick="pfMes('todos')" title="${m?'Ver os pedidos de todos os meses':'Voltar para o mês de hoje'}">${m?'Ver todos':'Só este mês'}</button></div>
+  <div class="cx-fi" role="group" aria-label="Quais pedidos mostrar">${PF_CHIPS.filter(c=>!noQ||c[0]!=='Cancelado').map(([k,n,c])=>`<button type="button" data-k="${k}" onclick="pfChip('${k}')" aria-pressed="${pfIgual(c)}">${n}<em>${conta(c)}</em></button>`).join('')}</div>`;
+  if(foco) cx.querySelector(`[data-k="${foco}"]`)?.focus({preventScroll:true}); cx.querySelector('.cx-fi').scrollLeft=lado;
+  const extra=!PF_CHIPS.some(c=>pfIgual(c[2])); if(extra) _pfMais=true; const s=document.getElementById('ped-mais-f'), b=document.getElementById('ped-mais-b'); s.hidden=!_pfMais; b.setAttribute('aria-expanded',_pfMais); b.textContent=_pfMais?'Menos filtros':'Mais filtros';
+  s.querySelectorAll('select').forEach((e,i)=>e.value=_fPed[['etapa','pgto','entrega','arte'][i]]||'');
+  const r=document.getElementById('ped-lista-resumo').querySelector('span'), t=_fPed.q&&m?'busca em todos os meses':m&&pfSemMes(_fPed)?'de qualquer mês':m===hojeLocalStr().slice(0,7)&&pfIgual({})?'inclui os que ainda não terminaram':''; if(r&&t) r.append(' · '+t); }
+atualizarListaPedidos=(antes=>function(){ if(_pedVisao==='quadro'&&_fPed.etapa==='Cancelado') _fPed.etapa=''; antes(); pfDesenha(); pfMede(); requestAnimationFrame(pfMede); })(atualizarListaPedidos);
+limparFiltrosPedidos=(antes=>function(){ _pedMes=null; _pfMais=false; pfZera(); antes(); })(limparFiltrosPedidos);
+// Quem vem de um número do Dashboard precisa ver todos os pedidos daquele número
+abrirPedidosFiltrados=(antes=>function(f){ _pedMes=Object.values(f||{}).some(Boolean)?'':null; _pfMais=false; pfZera(); antes(f); })(abrirPedidosFiltrados);
+filtrarPedidos=(antes=>function(c,v){ pfZera(); antes(c,v); })(filtrarPedidos);
+SECTIONS.pedidos=(antes=>()=>antes().replace('class="kpi-grid"','class="kpi-grid ped-num"'))(SECTIONS.pedidos);
+// O quadro ocupa o que sobra da tela; cada coluna rola por dentro. A posição de cada uma fica guardada quando a tela se redesenha.
+function pfMede(){ const k=document.getElementById('ped-kanban'); if(!k||!k.offsetWidth) return; const nav=document.getElementById('baixo'), rod=nav&&nav.offsetHeight||0, topo=k.getBoundingClientRect().top+scrollY, tela=innerHeight-rod;
+  k.style.setProperty('--qh',Math.round(tela-topo>(rod?420:295)?tela-topo-19:Math.min(tela-(rod?96:40),rod?560:440))+'px'); k.scrollLeft=PF_ROLA.lado||0; k.querySelectorAll('.kanban-col').forEach(c=>c.scrollTop=PF_ROLA[c.getAttribute('aria-label')]||0); }
+document.addEventListener('scroll',e=>{ const a=e.target; if(a.id==='ped-kanban') PF_ROLA.lado=a.scrollLeft; else if(a.classList?.contains('kanban-col')&&a.parentNode.id==='ped-kanban') PF_ROLA[a.getAttribute('aria-label')]=a.scrollTop; },true);
+addEventListener('resize',pfMede); document.fonts?.ready.then(pfMede); document.addEventListener('click',e=>{ if(e.target.closest?.('.bloco-numeros,.panel-title,#menu-toggle')) setTimeout(pfMede,60); });
 </script>
