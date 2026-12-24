@@ -1,7 +1,7 @@
 // Service Worker do Morfê ERP — cache mínimo, só pra deixar o sistema
 // instalável e abrir rápido. NUNCA guarda dados da planilha, senha ou
 // token — isso sempre vai direto pra rede, nunca fica salvo aqui.
-const CACHE_NOME = 'morfe-erp-v1';
+const CACHE_NOME = 'morfe-erp-v2';
 const ARQUIVOS_APP_SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (evento) => {
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (evento) => {
       // "Network first": tenta buscar a versão mais nova da internet
       // primeiro. Só usa o que está guardado se estiver sem internet —
       // assim nunca fica preso numa versão antiga do sistema à toa.
-      fetch(req)
+      fetch(req, { cache: 'no-cache' }) // confere sempre com o site: sem isto o navegador repetia a página guardada por 10 minutos
         .then((resposta) => {
           const copia = resposta.clone();
           caches.open(CACHE_NOME).then((cache) => cache.put(req, copia));

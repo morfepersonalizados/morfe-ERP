@@ -1837,7 +1837,7 @@ function openModal(title, bodyHTML, saveFn, saveLabel='Salvar') {
 
 // Aparelho com o sistema aberto há muito tempo fica com a versão velha e pode desfazer correções
 // (ex.: lançar de novo um pagamento já removido). A versão nova avisa as outras para recarregar.
-const VERSAO_APP=2026122403;
+const VERSAO_APP=2026122404;
 function conferirVersaoApp(){
   if(!DB.config) return false;
   const v=+DB.config.versao_app||0;
@@ -1845,7 +1845,7 @@ function conferirVersaoApp(){
     if(document.getElementById('modal-overlay')?.classList.contains('open')){ toast('Tem versão nova do sistema: feche esta janela e abra o app de novo','error'); return true; }
     try{ if(sessionStorage.getItem('morfe_recarregou')===String(v)) return true; sessionStorage.setItem('morfe_recarregou',String(v)); }catch(e){ return true; }
     toast('Atualizando o sistema para a versão nova...');
-    setTimeout(()=>location.reload(),900);
+    setTimeout(pegaNovo,900);
     return true;
   }
   if(v<VERSAO_APP){ DB.config.versao_app=VERSAO_APP; salvarConfigCaixa(); }
@@ -9772,6 +9772,7 @@ body:has(#modal-overlay.open) #toast{bottom:auto;top:calc(12px + env(safe-area-i
 @media(max-width:1180px){.ped-num{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 @media(max-width:700px){.ped-num{grid-template-columns:repeat(2,minmax(0,1fr))}#ped-fi{padding:10px 12px 0}#ped-fi .cx-cab{gap:5px}#ped-fi .cx-cab h2{font-size:16px;line-height:1.15}#ped-fi .cx-hoje{padding:0 9px;min-height:44px}#ped-fi .cx-fi{width:calc(100% + 24px);margin:0 -12px;padding:2px 12px}#ped-fi .cx-fi button{min-height:44px}.pf-busca{padding:8px 12px 0}#ped-mais-f{padding:8px 12px 0}#ped-kanban{padding:2px 12px 12px}#ped-kanban .kanban-avancar{min-height:44px}}
 @media(min-width:1181px){#content:has(.visao-ped #ped-v-quadro[aria-pressed=true]){padding-bottom:0}#content:has(.visao-ped #ped-v-quadro[aria-pressed=true]) .panel:has(>#ped-fi){margin-bottom:0}}
+#faixa-versao{position:fixed;z-index:9500;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:var(--pri);color:var(--noPri);font:600 14.5px 'Red Hat Text',system-ui,sans-serif;box-shadow:0 8px 26px rgb(0 0 0/.3)}#faixa-versao button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--noPri);color:var(--pri);font:inherit;cursor:pointer}
 </style>
 <script>
 // Visual novo: menu, topo, cores, ícones, barra do celular, feriados e orçamento. Nenhuma conta nem gravação mora aqui.
@@ -10251,4 +10252,13 @@ function pfMede(){ const k=document.getElementById('ped-kanban'); if(!k||!k.offs
   k.style.setProperty('--qh',Math.round(tela-topo>(rod?420:295)?tela-topo-19:Math.min(tela-(rod?96:40),rod?560:440))+'px'); k.scrollLeft=PF_ROLA.lado||0; k.querySelectorAll('.kanban-col').forEach(c=>c.scrollTop=PF_ROLA[c.getAttribute('aria-label')]||0); }
 document.addEventListener('scroll',e=>{ const a=e.target; if(a.id==='ped-kanban') PF_ROLA.lado=a.scrollLeft; else if(a.classList?.contains('kanban-col')&&a.parentNode.id==='ped-kanban') PF_ROLA[a.getAttribute('aria-label')]=a.scrollTop; },true);
 addEventListener('resize',pfMede); document.fonts?.ready.then(pfMede); document.addEventListener('click',e=>{ if(e.target.closest?.('.bloco-numeros,.panel-title,#menu-toggle')) setTimeout(pfMede,60); });
+// ---------- versão nova: o aparelho descobre sozinho e não abre mais a página guardada pelo navegador ----------
+// versao.json é gravado pelo montar.js. Ao abrir, atualiza na hora; com o sistema em uso, só mostra o botão (não interrompe o que está sendo digitado).
+let _verVista=0;
+async function pegaNovo(){ if(caixaPendente()){ toast('Espere terminar de salvar e toque em Atualizar de novo','error'); return false; } try{ const r=await fetch('./',{cache:'reload'}); if(!r.ok) throw 0; await r.text(); }catch(e){ toast('Sem internet para atualizar agora','error'); return false; } location.reload(); return true; }
+function faixaVersao(){ if(document.getElementById('faixa-versao')) return; document.body.insertAdjacentHTML('beforeend','<div id="faixa-versao" role="status"><span>Tem versão nova do sistema</span><button type="button" onclick="pegaNovo()">Atualizar</button></div>'); }
+async function verVersao(abrindo){ if(!abrindo&&Date.now()-_verVista<60000) return; _verVista=Date.now(); let v=0; try{ const r=await fetch('./versao.json?'+Date.now(),{cache:'no-store'}); if(!r.ok) return; v=+(await r.json()).v||0; }catch(e){ return; } if(v<=VERSAO_APP) return;
+  let ja=true; try{ ja=sessionStorage.getItem('morfe_pegou')===String(v); if(!ja) sessionStorage.setItem('morfe_pegou',String(v)); }catch(e){}
+  if(abrindo&&!ja&&!document.querySelector('#modal-overlay.open')&&!caixaPendente()&&await pegaNovo()) return; faixaVersao(); }
+if(location.protocol==='https:'||location.hostname==='erp.teste'){ verVersao(true); setInterval(verVersao,300000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') verVersao(); }); addEventListener('focus',()=>verVersao()); }
 </script>
