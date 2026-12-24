@@ -1,0 +1,19 @@
+// ---------- notebook e celular na mesma planilha ----------
+// Cadastros e lançamentos: notebook usa número ímpar e celular par (nextId), então nunca dá o mesmo número, nem sem internet.
+// Pedido segue 1, 2, 3...: antes de gravar um pedido novo, confere na planilha se o outro aparelho já usou o número.
+const _pedChave='morfe_pedidos_novos', pedNovos=()=>{ try{ return JSON.parse(localStorage.getItem(_pedChave))||{}; }catch(e){ return {}; } }, pedMarca=(id,v)=>{ const n=pedNovos(); if(v) n[id]=v; else delete n[id]; try{ localStorage.setItem(_pedChave,JSON.stringify(n)); }catch(e){} }, _pedTrocado={};
+let _lido=null; const lerAgora=()=>{ if(!_lido||Date.now()-_lido.em>800){ const x={em:Date.now()}; x.p=lerTudoDoServidor().catch(e=>{ if(_lido===x) _lido=null; throw e; }); _lido=x; } return _lido.p.then(r=>{ if(!r?.ok) { _lido=null; throw new Error(r?.erro||'A planilha não respondeu'); } return r.dados||{}; }); };
+{ const salva=salvarItem; salvarItem=function(tab,obj){ if(tab==='pedidos'&&obj&&!getItem(DB.pedidos,obj.id)) pedMarca(obj.id,obj.criado_em||'1'); return salva(tab,obj); }; }
+async function pedConfere(d){ _lido=null; const srv=(await lerAgora()).pedidos||[], o=srv.find(x=>x.id===d.id), quando=d.criado_em||''; if(!o||String(o.criado_em||'')===quando){ pedMarca(d.id); return; }
+  const de=d.id, para='ORC-'+String(Math.max(+DB.config?.ultimo_pedido_num||0,...srv.map(x=>numeroPedido(x.id)),...DB.pedidos.map(x=>numeroPedido(x.id)))+1).padStart(3,'0'), poe=x=>{ if(x&&x.id===de&&(x.criado_em||'')===quando) x.id=para; };
+  _pedTrocado[de+'|'+quando]=para; DB.pedidos.forEach(poe); _pendingQueue.forEach(op=>{ if(op.tabela==='pedidos') poe(op.dados); }); poe(d); pedMarca(de); const n=numeroPedido(para); if(DB.config&&n>(+DB.config.ultimo_pedido_num||0)){ DB.config.ultimo_pedido_num=n; salvarConfigCaixa(); }
+  salvarLocal(); if(_resumoPedidoId===de) fecharResumoPedido(); if(document.getElementById('modal-overlay').classList.contains('open')&&document.getElementById('modal').innerHTML.includes(de)) closeModal();
+  registrarLogSync('numero_repetido',de+' já existia, feito em outro aparelho. Este virou '+para); render(currentSection); toast(`O número ${de} já tinha sido usado no outro aparelho. Este pedido ficou como ${para}`,'info'); setTimeout(()=>sincronizarSheets(),1500); }
+// Conferência do caixa feita no outro aparelho depois da última atualização daqui: junta, em vez de apagar
+async function confJunta(c){ const s=(await lerAgora()).config, sv=Array.isArray(s)?s[0]:s, meus=conferenciasCaixa(), novas=(Array.isArray(sv?.conferencias_caixa)?sv.conferencias_caixa:[]).filter(k=>k.em>_ultimaSincronizacao&&!meus.some(m=>m.id===k.id)); if(!novas.length) return;
+  const l=[...meus,...novas].sort((a,b)=>String(a.em).localeCompare(String(b.em))).slice(-200), aj=+((+DB.config.ajuste_caixa||0)+novas.reduce((t,k)=>t+(+k.diferenca||0),0)).toFixed(2); [DB.config,c].forEach(x=>{ x.conferencias_caixa=l; x.ajuste_caixa=aj; }); salvarLocal(); }
+enviarParaSheets=(antes=>async function(acao,tab,dados,id){ if(acao==='upsert'&&tab==='pedidos'&&dados){ const t=_pedTrocado[dados.id+'|'+(dados.criado_em||'')]; if(t) dados.id=t; else if(pedNovos()[dados.id]===(dados.criado_em||'1')) await pedConfere(dados); }
+  if(acao==='upsert'&&tab==='config'&&dados&&_ultimaSincronizacao) await confJunta(dados); return antes(acao,tab,dados,id); })(enviarParaSheets);
+// Voltou para o sistema (trocou de app, destravou o celular): busca o que o outro aparelho fez, sem esperar os 3 minutos
+const voltouAgora=()=>{ if(document.visibilityState==='visible'&&_isLoggedIn&&!_isSyncing&&navigator.onLine&&_ultimaSincronizacao&&Date.now()-Date.parse(_ultimaSincronizacao)>60000) sincronizarSheets(); };
+document.addEventListener('visibilitychange',voltouAgora); addEventListener('focus',voltouAgora); addEventListener('pageshow',voltouAgora);

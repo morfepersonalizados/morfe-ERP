@@ -1518,10 +1518,12 @@ const R$ = v => 'R$ ' + (+v||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3}
 // Cadastros que outros registros apontam (pedido -> cliente, kit -> produto...): o número
 // de um excluído nunca é reaproveitado, senão o novo "herdaria" o que era do antigo.
 const PREFIXOS_SEM_REUSO=['PRD','CLI','FRN','MP','KIT'];
+const PAR_APARELHO=window.matchMedia('(pointer:coarse)').matches?0:1;
 const nextId = (arr, prefix) => {
   const nums = arr.map(x => parseInt((x.id||'').replace(prefix+'-',''))||0);
   const usado = PREFIXOS_SEM_REUSO.includes(prefix) ? (+DB.config?.ultimos_ids?.[prefix]||0) : 0;
-  return prefix + '-' + String((Math.max(0,usado,...nums)+1)).padStart(3,'0');
+  let n=Math.max(0,usado,...nums)+1; if(n%2!==PAR_APARELHO) n++;
+  return prefix + '-' + String(n).padStart(3,'0');
 };
 function registrarIdUsado(id){
   const m=/^(PRD|CLI|FRN|MP|KIT)-(\d+)$/.exec(String(id||'')); if(!m||!DB.config) return;
@@ -1830,7 +1832,7 @@ function openModal(title, bodyHTML, saveFn, saveLabel='Salvar') {
   document.getElementById('modal').style.maxWidth = '560px';
   _modalSaveFn = saveFn;
   document.getElementById('modal-overlay').classList.add('open');
-  if(window.matchMedia('(pointer:fine)').matches) setTimeout(() => { document.querySelector('#modal-body input, #modal-body select')?.focus(); }, 150);
+  if(window.matchMedia('(pointer:fine)').matches) setTimeout(() => { if(!document.getElementById('modal-body').contains(document.activeElement)) document.querySelector('#modal-body input, #modal-body select')?.focus(); }, 150);
 }
 
 // Aparelho com o sistema aberto há muito tempo fica com a versão velha e pode desfazer correções
@@ -2143,14 +2145,14 @@ function excluirItem(tabela, id) {
     async () => {
       if(vaiRestaurarPedido){ await reverterBaixaEstoque(pdRef.consumo_insumos||{}); }
       if(isPedido) esquecerPagamentosDoPedido(id,pdRef);
-      if(vaiRestaurarCompra){ await reverterEntradaEstoque({[cpRef.estoque_aplicado.mpId]:cpRef.estoque_aplicado.qtd}); }
+      let custoAviso=''; if(vaiRestaurarCompra){ const m=getItem(DB.materias,cpRef.estoque_aplicado.mpId); if(m&&temValorDefinido(cpRef.custo_depois)&&Math.abs((+m.custo||0)-cpRef.custo_depois)<.00006){ m.custo=+cpRef.custo_antes||0; await salvarItem('materias',m); custoAviso=' O custo de '+m.nome+' voltou para '+R$(m.custo)+'.'; } else if(m) custoAviso=' Confira o custo de '+m.nome+' em Insumos: houve outra mudança depois desta compra.'; await reverterEntradaEstoque({[cpRef.estoque_aplicado.mpId]:cpRef.estoque_aplicado.qtd}); }
       if(cpRef?.conf_id){ ajustarConferenciaPorSaida(cpRef.conf_id,(+cpRef.custo||0)*(+cpRef.qtd||1),-1); salvarConfigCaixa(); }
       if(reposicoesDe(cpRef).some(r=>r.conf_id)){ reposicoesDe(cpRef).filter(r=>r.conf_id).forEach(r=>ajustarConferenciaPorSaida(r.conf_id,+r.valor||0,+1)); salvarConfigCaixa(); }
       if(custoDaConta){ custoDaConta.meses_pulados=[...(Array.isArray(custoDaConta.meses_pulados)?custoDaConta.meses_pulados:[]),apRef.mes_ref]; await salvarItem('custos_fixos',custoDaConta); }
       registrarIdUsado(id);
       for (const [tb, idx] of (uso?.levaIds || [])) await excluirItem_db(tb, idx);
       await excluirItem_db(tabela, id);
-      toast('Item excluído!'+(vaiRestaurarPedido?' Estoque devolvido.':vaiRestaurarCompra?' Estoque retirado de volta.':''));
+      toast('Item excluído!'+(vaiRestaurarPedido?' Estoque devolvido.':vaiRestaurarCompra?' Estoque retirado de volta.'+custoAviso:''));
       closeModal();
       render(currentSection);
     }, '🗑️ Excluir');
@@ -4297,7 +4299,7 @@ function modalVerConsumo(pedidoId){
   const consumo=pd.consumo_insumos||{};
   const linhas=Object.keys(consumo).map(mpId=>{
     const mp=getItem(DB.materias,mpId);
-    return `<tr><td class="fw-bold">${mp?.nome||mpId}</td><td class="text-center">${consumo[mpId].toFixed(2)} ${mp?.unidade||'un'}</td><td class="text-center">${mp?(mp.estoque||0).toFixed(2):'—'} ${mp?.unidade||''}</td></tr>`;
+    return `<tr><td class="fw-bold">${mp?.nome||mpId}</td><td class="text-center">${consumo[mpId].toFixed(2)} ${mp?.unidade||'un'}</td><td class="text-center">${mp?(+mp.estoque||0).toFixed(2):'—'} ${mp?.unidade||''}</td></tr>`;
   }).join('');
   openModal(`📦 Insumos consumidos — ${pd.id}`,
     `${Object.keys(consumo).length===0?`<p style="color:var(--cinza-med);font-size:13px">Nenhum insumo foi baixado para este pedido (produtos sem ficha técnica cadastrada, ou pedido cancelado).</p>`:
@@ -4356,7 +4358,7 @@ SECTIONS.consumo = () => {
         <td class="fw-bold">${l.mp?.nome||l.mpId}</td>
         <td class="text-center">${l.qtd.toFixed(2)} ${l.mp?.unidade||'un'}</td>
         <td class="text-center fw-bold text-verde">${R$(l.valor)}</td>
-        <td class="text-center ${(+l.mp?.estoque||0)<=(+l.mp?.est_min||0)?'text-vermelho fw-bold':'text-muted'}">${l.mp?(l.mp.estoque||0).toFixed(2):'—'} ${l.mp?.unidade||''}</td>
+        <td class="text-center ${(+l.mp?.estoque||0)<=(+l.mp?.est_min||0)?'text-vermelho fw-bold':'text-muted'}">${l.mp?(+l.mp.estoque||0).toFixed(2):'—'} ${l.mp?.unidade||''}</td>
       </tr>`).join('')}</tbody>
       ${linhasInsumo.length>0?`<tfoot><tr style="font-weight:700"><td colspan="2">Total</td><td class="text-center text-verde">${R$(valorTotalConsumido)}</td><td></td></tr></tfoot>`:''}
     </table></div>
@@ -4405,7 +4407,7 @@ function pedidoCalc(pd){
   const dv=+pd.desconto_geral_valor||0;
   const descGeral = dt==='pct' ? somaItens*(dv/100) : dt==='valor' ? dv : 0;
   const totalAcrescimos=(pd.acrescimos||[]).reduce((s,a)=>s+(+a.valor||0),0);
-  const total=Math.max(0, somaItens-descGeral+totalAcrescimos);
+  const total=Math.max(0, Math.round((somaItens-descGeral+totalAcrescimos+1e-9)*100)/100);
   return {subtotal,descItens,somaItens,descGeral,totalAcrescimos,total};
 }
 
@@ -5051,7 +5053,7 @@ function mpEstornados(){
 }
 function atualizarStatusPgto(pd){
   const pago=(pd.entradas||[]).reduce((s,e)=>s+(+e.valor||0),0);
-  pd.status_pgto=pago>=(+pd.total||0)?'Pago integral':pago>0?'Parcial':'Pendente';
+  pd.status_pgto=pago>=(+pd.total||0)-0.0051?'Pago integral':pago>0?'Parcial':'Pendente';
   return pago;
 }
 // Mesmo efeito de "Confirmar Recebimento": situação do pagamento, confirmação com 50% e estoque.
@@ -5062,7 +5064,7 @@ async function registrarEntradaPedido(pd,entrada,origem){
   registrarHistoricoPedido(pd,'Pagamento registrado',`${R$(entrada.valor)} · ${entrada.forma}${origem?' · '+origem:''}`);
   const pago=atualizarStatusPgto(pd);
   let confirmouAgora=false;
-  if(pd.status==='Em aberto' && (+pd.total||0)>0 && pago>=(+pd.total||0)*0.5){
+  if(pd.status==='Em aberto' && (+pd.total||0)>0 && pago>=(+pd.total||0)*0.5-0.0051){
     pd.status='Confirmado';
     confirmouAgora=true;
     registrarHistoricoPedido(pd,'Etapa alterada','Em aberto → Confirmado (50% pago)');
@@ -5631,6 +5633,7 @@ async function salvarPedidoOrc(editId){
   });
   pd.entradas=pd.entradas||[];
   pd.criado_em=editId?getItem(DB.pedidos,editId)?.criado_em:new Date().toISOString();
+  if(!editId&&getItem(DB.pedidos,pd.id)) pd.id=proximoIdPedido(); // o número foi usado no outro aparelho com esta janela aberta
   if(!editId){ const n=numeroPedido(pd.id); if(n>(+DB.config.ultimo_pedido_num||0)){ DB.config.ultimo_pedido_num=n; salvarConfigCaixa(); } }
   if(!pd.cliente_nome&&!pd.cliente){toast('Informe o cliente','error');return;}
 
@@ -5815,7 +5818,7 @@ async function remEntrada(pedidoId,idx){
   // como confirmado sem ter, de fato, o pagamento que confirmou. Só mexe
   // se o status for EXATAMENTE "Confirmado" (nunca desfaz Em produção/
   // Pronto/Entregue, que são escolhas manuais de quem já está produzindo).
-  if(pd.status==='Confirmado' && pago<(+pd.total||0)*0.5){
+  if(pd.status==='Confirmado' && pago<(+pd.total||0)*0.5-0.0051){
     pd.status='Em aberto';
     registrarHistoricoPedido(pd,'Etapa alterada','Confirmado → Em aberto (menos de 50% pago)');
   }
@@ -9518,7 +9521,7 @@ function desenharCustoMedioCompra(){
 }
 function atualizarTipoCompra(){const e=document.getElementById('f-ctipo').value==='estoque',g=document.getElementById('compra-materia-group'),q=document.getElementById('f-cqtd');g.style.display=e?'flex':'none';q.readOnly=!e;document.getElementById('compra-total-group').style.display=e?'flex':'none';document.getElementById('compra-conta').style.display=e?'block':'none';if(!e){q.value=1;document.getElementById('c-mp_val').value='';document.getElementById('c-mp_txt').value='';}document.getElementById('f-cprod-label').textContent=e?'Descrição do item de estoque':'Descrição da despesa';document.getElementById('f-cqtd-label').textContent=e?'Quantidade':'Quantidade (1 despesa)';document.getElementById('f-ccu-label').textContent=e?'Custo por unidade (R$)':'Valor total (R$)';{const T=parseFloat(document.getElementById('f-ctot').value);if(!e&&T>0)document.getElementById('f-ccu').value=T;if(e)compraValores('total');}atualizarAvisoCompra();desenharCustoMedioCompra();}
 function atualizarAvisoCompra(){const a=document.getElementById('compra-aviso-estoque'),e=document.getElementById('f-ctipo').value==='estoque',mp=document.getElementById('c-mp_val').value;a.style.background=e?'var(--verde-claro)':'var(--azul-claro)';a.style.color=e?'var(--txt-verde)':'var(--azul)';a.textContent=e?(mp?'📦 Ao salvar, esta compra soma a quantidade à matéria-prima escolhida e mexe no Caixa Disponível se marcar “Pago”.':'📦 Escolha a matéria-prima para que esta compra entre no estoque ao salvar.'):'🔧 Esta despesa não altera o estoque. Ao marcar “Pago”, ela reduz o Caixa Disponível normalmente.';}
-async function salvarCompra(id=null){const ex=id?getItem(DB.compras,id):null,tipo=document.getElementById('f-ctipo').value==='estoque'?'estoque':'despesa',mpId=tipo==='estoque'?document.getElementById('c-mp_val').value||'':'',qtd=tipo==='estoque'?parseFloat(document.getElementById('f-cqtd').value)||1:1,obj={id:id||nextId(DB.compras,'CMP'),data:document.getElementById('f-cdata').value,fornecedor:document.getElementById('f-cforn').value,produto:document.getElementById('f-cprod').value.trim(),tipo,materia_prima_id:mpId||undefined,qtd,custo:(()=>{const T=parseFloat(document.getElementById('f-ctot')?.value);return tipo==='estoque'&&T>0&&qtd>0?T/qtd:parseFloat(document.getElementById('f-ccu').value)||0;})(),forma:document.getElementById('f-cforma').value,status:document.getElementById('f-cst').value,criado_em:id?ex.criado_em:new Date().toISOString()};if(!obj.produto){toast('Informe a descrição','error');return;}if(tipo==='estoque'&&!mpId){toast('Escolha a matéria-prima que vai receber estoque','error');return;}if(ex&&ex.estoque_aplicado)await reverterEntradaEstoque({[ex.estoque_aplicado.mpId]:ex.estoque_aplicado.qtd});const novo=!ex||!ex.estoque_aplicado||ex.estoque_aplicado.mpId!==mpId;if(mpId&&novo&&obj.custo>0){const mp=getItem(DB.materias,mpId);if(mp){const ea=Math.max(0,+mp.estoque||0),ca=+mp.custo||0;mp.custo=parseFloat(((ea*ca+qtd*obj.custo)/(ea+qtd)).toFixed(4));await salvarItem('materias',mp);}}if(mpId){await aplicarEntradaEstoque({[mpId]:qtd});obj.estoque_aplicado={mpId,qtd};}await salvarItem('compras',obj);toast(id?'Atualizada!':mpId?'Compra registrada e estoque atualizado!':'Despesa registrada sem alterar o estoque!');closeModal();render('compras');}
+async function salvarCompra(id=null){const ex=id?getItem(DB.compras,id):null,tipo=document.getElementById('f-ctipo').value==='estoque'?'estoque':'despesa',mpId=tipo==='estoque'?document.getElementById('c-mp_val').value||'':'',qtd=tipo==='estoque'?parseFloat(document.getElementById('f-cqtd').value)||1:1,obj={id:id||nextId(DB.compras,'CMP'),data:document.getElementById('f-cdata').value,fornecedor:document.getElementById('f-cforn').value,produto:document.getElementById('f-cprod').value.trim(),tipo,materia_prima_id:mpId||undefined,qtd,custo:(()=>{const T=parseFloat(document.getElementById('f-ctot')?.value);return tipo==='estoque'&&T>0&&qtd>0?T/qtd:parseFloat(document.getElementById('f-ccu').value)||0;})(),forma:document.getElementById('f-cforma').value,status:document.getElementById('f-cst').value,criado_em:id?ex.criado_em:new Date().toISOString()};if(!obj.produto){toast('Informe a descrição','error');return;}if(tipo==='estoque'&&!mpId){toast('Escolha a matéria-prima que vai receber estoque','error');return;}if(temValorDefinido(ex?.custo_depois)&&ex.materia_prima_id===mpId){obj.custo_antes=ex.custo_antes;obj.custo_depois=ex.custo_depois;}if(ex&&ex.estoque_aplicado)await reverterEntradaEstoque({[ex.estoque_aplicado.mpId]:ex.estoque_aplicado.qtd});const novo=!ex||!ex.estoque_aplicado||ex.estoque_aplicado.mpId!==mpId;if(mpId&&novo&&obj.custo>0){const mp=getItem(DB.materias,mpId);if(mp){const ea=Math.max(0,+mp.estoque||0),ca=+mp.custo||0;mp.custo=parseFloat(((ea*ca+qtd*obj.custo)/(ea+qtd)).toFixed(4));obj.custo_antes=ca;obj.custo_depois=mp.custo;await salvarItem('materias',mp);}}if(mpId){await aplicarEntradaEstoque({[mpId]:qtd});obj.estoque_aplicado={mpId,qtd};}await salvarItem('compras',obj);toast(id?'Atualizada!':mpId?'Compra registrada e estoque atualizado!':'Despesa registrada sem alterar o estoque!');closeModal();render('compras');}
 </script>
 
 <script>
@@ -9748,6 +9751,8 @@ body.tema-escuro :is(.cx-pt,.cx-le) .venda{background:#5fe0a0}body.tema-escuro :
 .ped-sac{background:var(--poco);border:1px solid var(--linha);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:8px;font-size:14.5px}.ped-sac small{font-size:13px;color:var(--apagado);display:block}.ped-sac small:empty{display:none}.sac-ch{display:flex;flex-wrap:wrap;gap:7px}.sac-q{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dev-p{margin:0 0 12px;font-size:15px}.dev-b{display:grid;gap:9px;margin-bottom:12px}.dev-b .btn{justify-content:center;min-height:48px;font-size:15px}
 .kanban-card[data-id]{cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.kanban-card.indo{opacity:.35}.voa{position:fixed!important;left:0;top:0;z-index:9000;pointer-events:none;margin:0!important;box-shadow:0 14px 34px rgb(0 0 0/.28)!important}.arrasta,.arrasta *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}.arrasta .kanban{scroll-snap-type:none}.prod-fora .kanban-col{min-height:130px}.prod-quadro .kanban-card{display:grid;gap:6px;justify-items:stretch}.prod-quadro .badge{justify-self:start}
+/* com janela aberta, o aviso (e o Desfazer) sobe: embaixo ele tapava o botão Salvar */
+body:has(#modal-overlay.open) #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%) translateY(-140px)}body:has(#modal-overlay.open) #toast.show{transform:translateX(-50%) translateY(0)}
 </style>
 <script>
 // Visual novo: menu, topo, cores, ícones, barra do celular, feriados e orçamento. Nenhuma conta nem gravação mora aqui.
@@ -10173,4 +10178,23 @@ function prodQuadro(){ if(!DB.producao.length) return ''; const hoje=hojeLocalSt
   return `<div class="panel prod-fora"><div class="panel-header"><span class="panel-title">Quadro da produção</span><span class="text-muted">Arraste o cartão para outra coluna</span></div><div class="kanban prod-quadro">${PROD_ET.map((et,i)=>{ let l=DB.producao.filter(p=>(p.status||PROD_ET[0])===et), n=l.length; l=et==='Entregue'?l.slice(-15).reverse():l.slice().sort((a,b)=>String(a.prazo||'9').localeCompare(String(b.prazo||'9'))); return `<section class="kanban-col" aria-label="${et}"><h3><span>${et} (${n})</span></h3>${l.map(p=>{ const r=p.prazo&&et!=='Entregue'?rotuloUrgencia(normalizarData(p.prazo),hoje):null; return `<article class="kanban-card" tabindex="0" data-id="${p.id}" onclick="editarProd('${p.id}')" onkeydown="if(event.key==='Enter'&&event.target===this)editarProd('${p.id}')"><div style="display:flex;justify-content:space-between;gap:6px"><strong>${escHtml(p.produto||'')}</strong><span>${nQt(p.qtd)}×</span></div>${nm(p)?`<div>${escHtml(nm(p))}</div>`:''}${r?`<span class="badge" style="background:${r.bg};color:${r.cor}">${r.label}</span>`:''}${i<4?`<button class="kanban-avancar" onclick="event.stopPropagation();mudarProducao('${p.id}','${PROD_ET[i+1]}')">${PROD_ET[i+1]} →</button>`:''}</article>`; }).join('')||'<div class="fic-vz">Nada aqui</div>'}</section>`; }).join('')}</div></div>`; }
 async function mudarProducao(id,para){ const p=getItem(DB.producao,id); if(!p||p.status===para) return; const de=p.status; await salvarItem('producao',{...p,status:para}); toastDesfazer(`${p.produto}: ${para}`,async()=>{ const x=getItem(DB.producao,id); if(x) await salvarItem('producao',{...x,status:de}); render(currentSection); }); render(currentSection); }
 SECTIONS.producao=(antes=>()=>prodQuadro()+antes())(SECTIONS.producao);
+// ---------- notebook e celular na mesma planilha ----------
+// Cadastros e lançamentos: notebook usa número ímpar e celular par (nextId), então nunca dá o mesmo número, nem sem internet.
+// Pedido segue 1, 2, 3...: antes de gravar um pedido novo, confere na planilha se o outro aparelho já usou o número.
+const _pedChave='morfe_pedidos_novos', pedNovos=()=>{ try{ return JSON.parse(localStorage.getItem(_pedChave))||{}; }catch(e){ return {}; } }, pedMarca=(id,v)=>{ const n=pedNovos(); if(v) n[id]=v; else delete n[id]; try{ localStorage.setItem(_pedChave,JSON.stringify(n)); }catch(e){} }, _pedTrocado={};
+let _lido=null; const lerAgora=()=>{ if(!_lido||Date.now()-_lido.em>800){ const x={em:Date.now()}; x.p=lerTudoDoServidor().catch(e=>{ if(_lido===x) _lido=null; throw e; }); _lido=x; } return _lido.p.then(r=>{ if(!r?.ok) { _lido=null; throw new Error(r?.erro||'A planilha não respondeu'); } return r.dados||{}; }); };
+{ const salva=salvarItem; salvarItem=function(tab,obj){ if(tab==='pedidos'&&obj&&!getItem(DB.pedidos,obj.id)) pedMarca(obj.id,obj.criado_em||'1'); return salva(tab,obj); }; }
+async function pedConfere(d){ _lido=null; const srv=(await lerAgora()).pedidos||[], o=srv.find(x=>x.id===d.id), quando=d.criado_em||''; if(!o||String(o.criado_em||'')===quando){ pedMarca(d.id); return; }
+  const de=d.id, para='ORC-'+String(Math.max(+DB.config?.ultimo_pedido_num||0,...srv.map(x=>numeroPedido(x.id)),...DB.pedidos.map(x=>numeroPedido(x.id)))+1).padStart(3,'0'), poe=x=>{ if(x&&x.id===de&&(x.criado_em||'')===quando) x.id=para; };
+  _pedTrocado[de+'|'+quando]=para; DB.pedidos.forEach(poe); _pendingQueue.forEach(op=>{ if(op.tabela==='pedidos') poe(op.dados); }); poe(d); pedMarca(de); const n=numeroPedido(para); if(DB.config&&n>(+DB.config.ultimo_pedido_num||0)){ DB.config.ultimo_pedido_num=n; salvarConfigCaixa(); }
+  salvarLocal(); if(_resumoPedidoId===de) fecharResumoPedido(); if(document.getElementById('modal-overlay').classList.contains('open')&&document.getElementById('modal').innerHTML.includes(de)) closeModal();
+  registrarLogSync('numero_repetido',de+' já existia, feito em outro aparelho. Este virou '+para); render(currentSection); toast(`O número ${de} já tinha sido usado no outro aparelho. Este pedido ficou como ${para}`,'info'); setTimeout(()=>sincronizarSheets(),1500); }
+// Conferência do caixa feita no outro aparelho depois da última atualização daqui: junta, em vez de apagar
+async function confJunta(c){ const s=(await lerAgora()).config, sv=Array.isArray(s)?s[0]:s, meus=conferenciasCaixa(), novas=(Array.isArray(sv?.conferencias_caixa)?sv.conferencias_caixa:[]).filter(k=>k.em>_ultimaSincronizacao&&!meus.some(m=>m.id===k.id)); if(!novas.length) return;
+  const l=[...meus,...novas].sort((a,b)=>String(a.em).localeCompare(String(b.em))).slice(-200), aj=+((+DB.config.ajuste_caixa||0)+novas.reduce((t,k)=>t+(+k.diferenca||0),0)).toFixed(2); [DB.config,c].forEach(x=>{ x.conferencias_caixa=l; x.ajuste_caixa=aj; }); salvarLocal(); }
+enviarParaSheets=(antes=>async function(acao,tab,dados,id){ if(acao==='upsert'&&tab==='pedidos'&&dados){ const t=_pedTrocado[dados.id+'|'+(dados.criado_em||'')]; if(t) dados.id=t; else if(pedNovos()[dados.id]===(dados.criado_em||'1')) await pedConfere(dados); }
+  if(acao==='upsert'&&tab==='config'&&dados&&_ultimaSincronizacao) await confJunta(dados); return antes(acao,tab,dados,id); })(enviarParaSheets);
+// Voltou para o sistema (trocou de app, destravou o celular): busca o que o outro aparelho fez, sem esperar os 3 minutos
+const voltouAgora=()=>{ if(document.visibilityState==='visible'&&_isLoggedIn&&!_isSyncing&&navigator.onLine&&_ultimaSincronizacao&&Date.now()-Date.parse(_ultimaSincronizacao)>60000) sincronizarSheets(); };
+document.addEventListener('visibilitychange',voltouAgora); addEventListener('focus',voltouAgora); addEventListener('pageshow',voltouAgora);
 </script>

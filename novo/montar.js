@@ -30,7 +30,26 @@ x("a devolução ao cliente não é feita pelo sistema.","se for devolver, depoi
 x("    const fatorAjuste=calc.somaItens>0?calc.total/calc.somaItens:1;","    const fatorAjuste=calc.somaItens>0?calc.total/calc.somaItens:1; let sac=custoSacolas(p);");
 x("custoTotal:custoItemPedido(it)*(+it.qtd||1), status:p.status, origem:'pedido', id:p.id\n      });","custoTotal:custoItemPedido(it)*(+it.qtd||1)+sac, status:p.status, origem:'pedido', id:p.id\n      }); sac=0;");
 x('onclick="novoAP()">+ Conta avulsa</button>','onclick="novoAP()">+ Gasto ou conta</button>');
-t=t.trimEnd()+'\n\n<style>\n'+le('visual.css')+le('cores.css')+le('calendario.css')+le('orcamento.css')+le('custo.css')+le('cliente.css')+le('inicio.css')+le('ficha.css')+le('lancar.css')+'</style>\n<script>\n'+le('visual.js').replace('@@LOGOS@@',()=>le('logos.json')).replace('@@CALENDARIO@@',()=>le('calendario.js').trimEnd()).replace('@@FERIADOS@@',()=>le('feriados.js').trimEnd())+le('custo.js')+le('cliente.js')+le('inicio.js')+le('ficha.js')+le('lancar.js')+'</script>\n';
+// O foco automático da janela não pode roubar o cursor de quem já está digitando em outro campo dela
+x("setTimeout(() => { document.querySelector('#modal-body input, #modal-body select')?.focus(); }, 150);","setTimeout(() => { if(!document.getElementById('modal-body').contains(document.activeElement)) document.querySelector('#modal-body input, #modal-body select')?.focus(); }, 150);");
+// Total em centavos inteiros, e folga de meio centavo na regra dos 50% (metade de R$ 35,91 não existe em centavos)
+x("const total=Math.max(0, somaItens-descGeral+totalAcrescimos);","const total=Math.max(0, Math.round((somaItens-descGeral+totalAcrescimos+1e-9)*100)/100);");
+x("(+pd.total||0)>0 && pago>=(+pd.total||0)*0.5)","(+pd.total||0)>0 && pago>=(+pd.total||0)*0.5-0.0051)");
+x("pd.status==='Confirmado' && pago<(+pd.total||0)*0.5)","pd.status==='Confirmado' && pago<(+pd.total||0)*0.5-0.0051)");
+x("pd.status_pgto=pago>=(+pd.total||0)?'Pago integral':pago>0?'Parcial':'Pendente';\n  return pago;","pd.status_pgto=pago>=(+pd.total||0)-0.0051?'Pago integral':pago>0?'Parcial':'Pendente';\n  return pago;");
+// A planilha devolve número como texto: sem o "+", a tela Consumo e o botão Ver quebravam depois de reabrir o sistema
+x("${mp?(mp.estoque||0).toFixed(2):'—'}","${mp?(+mp.estoque||0).toFixed(2):'—'}");
+x("${l.mp?(l.mp.estoque||0).toFixed(2):'—'}","${l.mp?(+l.mp.estoque||0).toFixed(2):'—'}");
+// Dois aparelhos nunca dão o mesmo número a coisas diferentes (ver dois.js)
+x("const nextId = (arr, prefix) => {","const PAR_APARELHO=window.matchMedia('(pointer:coarse)').matches?0:1;\nconst nextId = (arr, prefix) => {");
+x("return prefix + '-' + String((Math.max(0,usado,...nums)+1)).padStart(3,'0');","let n=Math.max(0,usado,...nums)+1; if(n%2!==PAR_APARELHO) n++;\n  return prefix + '-' + String(n).padStart(3,'0');");
+x("  if(!editId){ const n=numeroPedido(pd.id);","  if(!editId&&getItem(DB.pedidos,pd.id)) pd.id=proximoIdPedido(); // o número foi usado no outro aparelho com esta janela aberta\n  if(!editId){ const n=numeroPedido(pd.id);");
+// Compra excluída devolve também o custo médio de antes dela (se nenhuma outra compra mexeu nele depois)
+x("mp.custo=parseFloat(((ea*ca+qtd*obj.custo)/(ea+qtd)).toFixed(4));","mp.custo=parseFloat(((ea*ca+qtd*obj.custo)/(ea+qtd)).toFixed(4));obj.custo_antes=ca;obj.custo_depois=mp.custo;");
+x("if(ex&&ex.estoque_aplicado)await reverterEntradaEstoque(","if(temValorDefinido(ex?.custo_depois)&&ex.materia_prima_id===mpId){obj.custo_antes=ex.custo_antes;obj.custo_depois=ex.custo_depois;}if(ex&&ex.estoque_aplicado)await reverterEntradaEstoque(");
+x("      if(vaiRestaurarCompra){ await reverterEntradaEstoque(","      let custoAviso=''; if(vaiRestaurarCompra){ const m=getItem(DB.materias,cpRef.estoque_aplicado.mpId); if(m&&temValorDefinido(cpRef.custo_depois)&&Math.abs((+m.custo||0)-cpRef.custo_depois)<.00006){ m.custo=+cpRef.custo_antes||0; await salvarItem('materias',m); custoAviso=' O custo de '+m.nome+' voltou para '+R$(m.custo)+'.'; } else if(m) custoAviso=' Confira o custo de '+m.nome+' em Insumos: houve outra mudança depois desta compra.'; await reverterEntradaEstoque(");
+x("vaiRestaurarCompra?' Estoque retirado de volta.':'')","vaiRestaurarCompra?' Estoque retirado de volta.'+custoAviso:'')");
+t=t.trimEnd()+'\n\n<style>\n'+le('visual.css')+le('cores.css')+le('calendario.css')+le('orcamento.css')+le('custo.css')+le('cliente.css')+le('inicio.css')+le('ficha.css')+le('lancar.css')+'</style>\n<script>\n'+le('visual.js').replace('@@LOGOS@@',()=>le('logos.json')).replace('@@CALENDARIO@@',()=>le('calendario.js').trimEnd()).replace('@@FERIADOS@@',()=>le('feriados.js').trimEnd())+le('custo.js')+le('cliente.js')+le('inicio.js')+le('ficha.js')+le('lancar.js')+le('dois.js')+'</script>\n';
 if(/@@/.test(le('visual.js').replace('@@LOGOS@@','').replace('@@FERIADOS@@','').replace('@@CALENDARIO@@',''))) throw new Error('sobrou marcador');
 for(const m of t.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]); // confere se nada quebrou
 fs.writeFileSync(path.join(D,'..','index.html'),t); console.log('montado',Math.round(t.length/1024)+' KB');
