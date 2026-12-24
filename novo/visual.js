@@ -2,11 +2,11 @@
 const LOGOS=@@LOGOS@@, CORES=[['azul','Azul com branco'],['branco','Branco com azul'],['marrom','Marrom com bege'],['bege','Bege com marrom']];
 const ic=n=>`<i class="ph-duotone ph-${n}" aria-hidden="true"></i>`;
 const MENU={visao:['','',[['dashboard','chart-bar','Dashboard'],['pedidos','clipboard-text','Pedidos'],['caixa','wallet','Caixa'],['calendario','calendar-blank','Calendário']]],
- cadastros:['Cadastros','folder',[['produtos','package','Produtos'],['materias','stack','Insumos'],['consumo','chart-line-down','Consumo'],['fornecedores','factory','Fornecedores'],['clientes','users','Clientes'],['kits','gift','Kits']]],
+ cadastros:['Cadastros','folder',[['produtos','package','Produtos'],['materias','stack','Insumos'],['fornecedores','factory','Fornecedores'],['clientes','users','Clientes'],['kits','gift','Kits']]],
  operacoes:['Operações','storefront',[['vendas','shopping-bag','Vendas'],['compras','shopping-cart','Compras'],['producao','hammer','Produção'],['consignados','handshake','Consignados']]],
  financeiro:['Financeiro','coins',[['areceber','hand-coins','A receber'],['apagar','receipt','A pagar'],['custos','push-pin','Custos e taxas'],['divisaolucro','chart-pie-slice','Divisão do lucro'],['dre','chart-line','DRE']]],
  ferramentas:['Ferramentas','wrench',[['fichas','flask','Fichas técnicas'],['precificacao','calculator','Precificação'],['relatorios','trend-up','Relatórios'],['pendencias','compass','Pendências'],['config','gear','Configurações']]]};
-const doMenu=sec=>{ for(const [g,[n,,l]] of Object.entries(MENU)){ const i=l.find(x=>x[0]===sec); if(i) return {g,grupo:n,icone:i[1],nome:i[2]}; } return {g:'visao',grupo:'',icone:'squares-four',nome:sec}; };
+const doMenu=sec=>{ if(sec==='consumo') sec='materias'; for(const [g,[n,,l]] of Object.entries(MENU)){ const i=l.find(x=>x[0]===sec); if(i) return {g,grupo:n,icone:i[1],nome:i[2]}; } return {g:'visao',grupo:'',icone:'squares-four',nome:sec}; };
 // ---------- menu e barra de baixo ----------
 { const item=([k,i,n])=>`<button type="button" class="nav-item${k==='dashboard'?' active':''}" onclick="goTo('${k}')">${ic(i)}<span>${n}</span></button>`, sb=document.getElementById('sidebar');
   sb.querySelectorAll('.nav-group').forEach(g=>g.remove());
@@ -15,9 +15,9 @@ const doMenu=sec=>{ for(const [g,[n,,l]] of Object.entries(MENU)){ const i=l.fin
 // Um grupo aberto por vez
 const abreGrupo=(g,abrir)=>document.querySelectorAll('#sidebar .nav-group').forEach(x=>{ if(x.dataset.grupo==='visao') return; const a=x===g&&abrir; x.classList.toggle('collapsed',!a); x.querySelector('.nav-label').setAttribute('aria-expanded',a); });
 toggleNavGroup=el=>{ const g=el.closest('.nav-group'); abreGrupo(g,g.classList.contains('collapsed')); };
-garantirGrupoAberto=sec=>abreGrupo(document.querySelector(`#sidebar .nav-item[onclick*="'${sec}'"]`)?.closest('.nav-group'),true);
+garantirGrupoAberto=sec=>{ if(sec==='consumo') sec='materias'; const i=document.querySelector(`#sidebar .nav-item[onclick*="'${sec}'"]`); i?.classList.add('active'); abreGrupo(i?.closest('.nav-group'),true); };
 restaurarEstadoGruposNav=()=>{};
-Object.values(MENU).forEach(([,,l])=>l.forEach(([k,,n])=>{ TITLES[k]=n; }));
+Object.values(MENU).forEach(([,,l])=>l.forEach(([k,,n])=>{ TITLES[k]=n; })); TITLES.consumo='Insumos';
 // ---------- topo ----------
 { const t=document.getElementById('page-title'), cx=document.createElement('div'); cx.className='topo-tit'; t.before(cx); cx.append(Object.assign(document.createElement('small'),{id:'page-grupo'}),t); cx.insertAdjacentHTML('beforebegin','<span class="qi topo-ic" id="page-icone"></span>');
   const b=document.getElementById('menu-toggle'); b.innerHTML=ic('sidebar-simple'); b.setAttribute('aria-label','Mostrar ou esconder o menu');

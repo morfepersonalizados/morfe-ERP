@@ -1,0 +1,8 @@
+/* Destaque: a página é o fundo de cor; os blocos são sempre claros por cima. Vale para as quatro combinações. */
+:root{--fundo:light-dark(#cfe1f4,#041a3f);--cartao:light-dark(#ffffff,#0d2c5e);--poco:light-dark(#e6f0fa,#173a70);--linha:light-dark(#a3c0df,#36609c);--faixa:light-dark(#d3e8fb,#173a70)}
+:root:is([data-cor=marrom],[data-cor=bege]){--fundo:light-dark(#e6d3bb,#24140b);--cartao:light-dark(#fffdf9,#3a2517);--poco:light-dark(#f6eadb,#4c3322);--linha:light-dark(#cfae88,#7c573d);--faixa:light-dark(#f3e0c6,#4c3322)}
+:root[data-cor=bege]{--fundo:light-dark(#f6ead8,#24140b)}
+:is(.panel,.kpi-card,.modal,#drawer,.login-box,#orc-preview-box,.bloco,.dinheiro>div,.dinheiro button,dialog,.ficha,.lista,.col,.cx-num>div,.cx-caixa,.cx-do,.buslc,.pes,.clis){color-scheme:light;color:var(--tinta)}
+.panel>.panel-header,.bloco>summary{background:var(--faixa)}.bloco-periodo{padding:0;overflow:hidden}.bloco-periodo>summary{padding-left:14px;padding-right:14px}.bloco-periodo>:not(summary){margin-left:14px;margin-right:14px}:is(.panel>.panel-header,.bloco>summary) :is(.btn-outline,.search-input){background:var(--cartao);box-shadow:inset 0 0 0 1.5px var(--foco)}.kanban-col,.col{background:var(--poco)}
+body,body.tema-escuro{--s1:light-dark(#2B6CC4,#5B97E2);--s2:light-dark(#0F9D76,#169C78);--s3:light-dark(#D9731F,#D27522);--s4:light-dark(#C2388B,#E05CA8);--s5:light-dark(#7A55D3,#9B7BEA);--s6:light-dark(#8F7A12,#A8921E)}
+body.tema-escuro :is(.saida-para,.csg-tipos) button.ativo{background:var(--azul-tint)}
