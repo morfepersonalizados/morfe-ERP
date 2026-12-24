@@ -62,26 +62,18 @@ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(trocaEmoji))).observ
 const FERIADO_TIPO={n:'feriado nacional',a:'feriado do Amazonas',m:'feriado de Manaus',f:'ponto facultativo'};
 const feriadosDia=(a,m,d)=>feriados(a).filter(x=>x.d.getMonth()===m&&x.d.getDate()===d);
 const feriadoLinha=(x,dia)=>`<div class="fer-linha"><span class="qi ${x.t==='f'?'fac':''}">${ic('flag')}</span><span><strong>${x.n}</strong><small>${dia?'Dia '+x.d.getDate()+', '+x.d.toLocaleDateString('pt-BR',{weekday:'long'})+', ':''}${FERIADO_TIPO[x.t]}</small></span></div>`;
-const feriadosMesHtml=(a,m)=>{ const l=feriados(a).filter(x=>x.d.getMonth()===m); return `<div class="panel"><div class="panel-header"><span class="panel-title">Feriados do mês</span></div>${l.map(x=>feriadoLinha(x,true)).join('')||'<p style="padding:14px 18px;color:var(--apagado)">Nenhum feriado neste mês.</p>'}</div>`; };
-// ---------- filtros do calendário ----------
-let _calFiltro='';
-const CAL_FILTROS=[['','Tudo'],['pedidos','Pedidos'],['atrasados','Atrasados'],['hoje','Para hoje'],['proximos','Próximos'],['vendas','Vendas'],['contas','Contas a pagar'],['feriados','Feriados']], CAL_PED=['pedidos','atrasados','hoje','proximos'];
-const calMostra=k=>!_calFiltro||_calFiltro===k;
-const calAbertos=()=>DB.pedidos.filter(p=>p.status!=='Entregue'&&p.status!=='Cancelado');
-// Pedidos de cada filtro, pela data de entrega. "Pedidos" é o mês da tela; os outros valem para qualquer mês.
-function calPedidos(f){ const h=hojeLocalStr(), mes=`${_calAnoAtual}-${String(_calMesAtual+1).padStart(2,'0')}`;
-  return calAbertos().map(p=>({p,d:p.entrega?normalizarData(p.entrega):''})).filter(({d})=>d&&(f==='atrasados'?d<h:f==='hoje'?d===h:f==='proximos'?d>h:d.startsWith(mes))).sort((a,b)=>a.d.localeCompare(b.d)).map(x=>x.p); }
-function calEntregaDia(e){ if(!e||!_calFiltro) return e; if(!CAL_PED.includes(_calFiltro)) return undefined; const ids=new Set(calPedidos(_calFiltro).map(p=>p.id)), l=e.pedidos.filter(i=>ids.has(i)); return l.length?{qtd:l.length,pedidos:l}:undefined; }
-function calFiltrar(k){ _calFiltro=k; render('calendario'); document.querySelector('.cal-filtros [aria-pressed=true]')?.focus({preventScroll:true}); }
-const calFiltrosHtml=()=>`<div class="cal-filtros" role="group" aria-label="O que mostrar no calendário">${CAL_FILTROS.map(([k,n])=>`<button type="button" class="chip" aria-pressed="${_calFiltro===k}" onclick="calFiltrar('${k}')">${n}${CAL_PED.includes(k)?` <b>${calPedidos(k).length}</b>`:''}</button>`).join('')}</div>`;
-const calLinha=(icone,cor,titulo,sub,dir,acao)=>`<button type="button" class="fer-linha cal-item" onclick="${acao}"><span class="qi ${cor}">${ic(icone)}</span><span><strong>${escHtml(titulo)}</strong><small>${escHtml(sub)}</small></span><b>${dir}</b></button>`;
-function calListaHtml(){ const f=_calFiltro, dt=d=>new Date(normalizarData(d)+'T00:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}); let tit,linhas,vazio,nota='';
-  if(CAL_PED.includes(f)){ const l=calPedidos(f); tit={pedidos:'Pedidos para entregar neste mês',atrasados:'Pedidos atrasados',hoje:'Pedidos para entregar hoje',proximos:'Próximos pedidos'}[f]; vazio={pedidos:'Nenhum pedido para entregar neste mês.',atrasados:'Nenhum pedido atrasado.',hoje:'Nenhum pedido para entregar hoje.',proximos:'Nenhum pedido depois de hoje.'}[f];
-    linhas=l.map(p=>calLinha('truck',pedidoAtrasado(p,hojeLocalStr())?'ruim':'aten',nomeCli(p.cliente)||p.cliente_nome||'Sem cliente',`${p.id}, entrega ${dt(p.entrega)}, ${p.status}`,R$(p.total),`abrirResumoPedido('${p.id}')`));
-    const sem=calAbertos().filter(p=>!p.entrega).length; if(sem&&f==='pedidos') nota=`${sem} ${sem===1?'pedido aberto está':'pedidos abertos estão'} sem data de entrega e não ${sem===1?'aparece':'aparecem'} no calendário.`; }
-  else if(f==='contas'){ const l=DB.apagar.filter(a=>{ if(!a.venc||!apagarAberta(a)) return false; const d=new Date(normalizarData(a.venc)+'T00:00:00'); return d.getMonth()===_calMesAtual&&d.getFullYear()===_calAnoAtual; }).sort((a,b)=>normalizarData(a.venc).localeCompare(normalizarData(b.venc))); tit='Contas a pagar neste mês'; vazio='Nenhuma conta em aberto neste mês.'; linhas=l.map(a=>calLinha('receipt','ruim',a.credor||a.descricao||'Conta','Vence '+dt(a.venc),R$(saldoAP(a)),`editarAP('${a.id}')`)); }
-  else return '';
-  return `<div class="panel cal-lista"><div class="panel-header"><span class="panel-title">${tit}</span></div>${linhas.join('')||`<p class="cal-nota">${vazio}</p>`}${nota?`<p class="cal-nota">${nota}</p>`:''}</div>`; }
+@@CALENDARIO@@
+SECTIONS.calendario=()=>{ gerarContasFixasDoMes(); const a=_calAnoAtual, m=_calMesAtual, iso=normalizarData, vd=diasComVendas(m,a), soma=k=>Object.values(vd).reduce((s,d)=>s+d[k],0), mel=Object.entries(vd).sort((x,y)=>y[1].valor-x[1].valor)[0];
+  const ab=DB.pedidos.filter(p=>p.status!=='Entregue'&&p.status!=='Cancelado'), sem=ab.filter(p=>!p.entrega).length, doMes=`${a}-${String(m+1).padStart(2,'0')}`, cli=x=>nomeCli(x.cliente)||x.cliente_nome||'Sem cliente';
+  const vs=agruparVendasPorId(todasVendasEfetivas().filter(v=>v.data&&iso(v.data).startsWith(doMes)));
+  const itens=[...feriados(a).filter(f=>f.d.getMonth()===m).map(f=>({d:doMes+'-'+String(f.d.getDate()).padStart(2,'0'),t:'feriado',tit:f.n,no:f.n,sub:FERIADO_TIPO[f.t].replace(/^./,c=>c.toUpperCase()),fac:f.t==='f'})),
+    ...ab.filter(p=>p.entrega).map(p=>({d:iso(p.entrega),t:'pedido',tit:cli(p),no:cli(p),sub:p.id+', '+p.status,v:+p.total||0,ac:`onclick="abrirResumoPedido('${p.id}')"`})),
+    ...DB.apagar.filter(x=>x.venc&&apagarAberta(x)).map(x=>({d:iso(x.venc),t:'conta',tit:x.credor||x.descricao||'Conta',no:x.credor||x.descricao||'Conta',sub:iso(x.venc)<hojeLocalStr()?'Conta vencida':'Conta a pagar',v:saldoAP(x),ac:`onclick="editarAP('${x.id}')"`})),
+    ...vs.map(g=>({d:iso(g.data),t:'venda',tit:g.origem==='consignado'?(getItem(DB.consignados,String(g.id).split(':')[0])?.nome||cli(g)):cli(g),no:'',sub:(g.origem==='pedido'?'Pedido '+g.id:g.origem==='consignado'?'Consignado':'Venda '+g.id),v:g.valorTotal,ac:g.origem==='pedido'?`onclick="abrirResumoPedido('${g.id}')"`:g.origem==='consignado'?`onclick="verHistoricoVisitas('${String(g.id).split(':')[0]}')"`:g.origem==='venda'?`onclick="editarVenda('${g.id}')"`:''}))];
+  return cxTela({ano:a,mes:m,hoje:hojeLocalStr(),itens,esc:escHtml,din:R$,nota:sem?`${sem} ${sem===1?'pedido aberto está':'pedidos abertos estão'} sem data de entrega e não ${sem===1?'aparece':'aparecem'} no calendário.`:'',
+    num:[['Vendas no mês',soma('qtd')],['Faturamento',R$(soma('valor'))],['Melhor dia',mel?'Dia '+mel[0]:'Nenhum',mel?R$(mel[1].valor):'']],
+    at:{dia:d=>`onclick="abrirDetalheDia('${d}')"`,mes:n=>`onclick="calMudarMes(${n})"`,hoje:()=>'onclick="calIrHoje()"',filtro:k=>`onclick="calFiltrar('${k}')"`}}); };
+function calFiltrar(k){ const x=document.querySelector('.cx-fi').scrollLeft; cxFiltra(k); render('calendario'); const f=document.querySelector('.cx-fi'); f.scrollLeft=x; f.querySelector('[aria-pressed=true]').focus({preventScroll:true}); }
 // ---------- orçamento do cliente ----------
 function orcamentoDoc(pd){
   const calc=pedidoCalc(pd), cli=getCli(pd.cliente), ip=infoPagamentoPedido(pd), cfg=DB.config||{}, e=escHtml, dt=v=>new Date(normalizarData(v)+'T00:00:00').toLocaleDateString('pt-BR');

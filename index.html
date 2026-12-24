@@ -2343,19 +2343,18 @@ SECTIONS.calendario = () => {
   for(let i=0;i<diaSemanaInicio;i++) celulas.push('<div class="cal-dia cal-vazio"></div>');
   for(let dia=1; dia<=diasNoMes; dia++){
     const ehHoje = dia===hoje.getDate() && _calMesAtual===hoje.getMonth() && _calAnoAtual===hoje.getFullYear();
-    const info = calMostra('vendas')&&dados[dia];
-    const infoEntrega = calEntregaDia(entregas[dia]);
-    const infoConta = calMostra('contas')&&contas[dia];
+    const info = dados[dia];
+    const infoEntrega = entregas[dia];
+    const infoConta = contas[dia];
     const dataStr = `${_calAnoAtual}-${String(_calMesAtual+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
-    const fer=calMostra('feriados')?feriadosDia(_calAnoAtual,_calMesAtual,dia):[];
-    const titulo=[...fer.map(f=>f.n+' ('+FERIADO_TIPO[f.t]+')'),info?info.qtd+' venda(s) — '+R$(info.valor):'', infoEntrega?infoEntrega.qtd+' entrega(s) agendada(s)':'', infoConta?infoConta.qtd+' conta(s) a pagar — '+R$(infoConta.valor):''].filter(Boolean).join(' · ')||'Nada nesse dia';
+    const titulo=[info?info.qtd+' venda(s) — '+R$(info.valor):'', infoEntrega?infoEntrega.qtd+' entrega(s) agendada(s)':'', infoConta?infoConta.qtd+' conta(s) a pagar — '+R$(infoConta.valor):''].filter(Boolean).join(' · ')||'Nada nesse dia';
     celulas.push(`
-      <button type="button" class="cal-dia ${ehHoje?'cal-hoje':''} ${info?'cal-com-venda':''} ${infoEntrega?'cal-com-entrega':''} ${infoConta?'cal-com-conta':''}" onclick="abrirDetalheDia('${dataStr}')" title="${titulo}" aria-label="Dia ${dia}${ehHoje?', hoje':''}: ${titulo}">${fer.length?`<span class="cal-fer ${fer.every(f=>f.t==='f')?'fac':''}">${ic('flag')}</span>`:''}
-        <div class="cal-dia-num">${dia}</div>
+      <div class="cal-dia ${ehHoje?'cal-hoje':''} ${info?'cal-com-venda':''} ${infoEntrega?'cal-com-entrega':''} ${infoConta?'cal-com-conta':''}" onclick="abrirDetalheDia('${dataStr}')" title="${titulo}">
+        <div class="cal-dia-num">${dia}${ehHoje?' <span style=\"font-size:8px\">●hoje</span>':''}</div>
         ${info?`<div class="cal-dia-info"><div class="cal-dia-qtd">${info.qtd}</div><div class="cal-dia-valor">${R$(info.valor)}</div></div>`:''}
         ${infoEntrega?`<div class="cal-dia-entrega">🚚 ${infoEntrega.qtd}</div>`:''}
         ${infoConta?`<div class="cal-dia-conta">📤 ${R$(infoConta.valor)}</div>`:''}
-      </button>`);
+      </div>`);
   }
 
   return `
@@ -2373,13 +2372,12 @@ SECTIONS.calendario = () => {
       </div>
       <button class="btn btn-primary btn-sm" onclick="calIrHoje()">📍 Hoje</button>
     </div>
-    ${calFiltrosHtml()}
     <div style="padding:14px">
       <div class="cal-grid cal-header">${diasSemana.map(d=>`<div class="cal-dia-semana">${d}</div>`).join('')}</div>
       <div class="cal-grid">${celulas.join('')}</div>
     </div>
-    <div style="padding:10px 16px;font-size:13.5px;color:var(--cinza-med);border-top:1px solid var(--cinza-claro)">Fundo verde: teve venda. Caminhão: entrega marcada. Recibo vermelho: conta vencendo. Bandeirinha: feriado (cinza é ponto facultativo). Toque num dia para ver o que tem nele.</div>
-  </div>${calListaHtml()}${calMostra('feriados')?feriadosMesHtml(_calAnoAtual,_calMesAtual):''}`;
+    <div style="padding:10px 16px;font-size:11px;color:var(--cinza-med);border-top:1px solid var(--cinza-claro)">💡 Fundo verde = teve venda. Barra laranja à esquerda = tem entrega agendada. Barra vermelha à direita = tem conta fixa vencendo. Clique em qualquer dia pra ver o detalhe. O dia de hoje sempre aparece marcado sozinho, sem precisar mexer em nada.</div>
+  </div>`;
 };
 
 function calMudarMes(delta){
@@ -9623,7 +9621,7 @@ h1,h2,h3,.kpi-value,.panel-title,.modal-title,#page-title,.hoje-item strong,.exp
 /* blocos */
 .panel{border:1px solid var(--linha);border-radius:20px}.panel-header{padding:12px 18px;min-height:56px}.panel-title{font-size:18px;font-weight:700}
 .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.kpi-card,.kpi-card[class]{border:1px solid var(--linha);border-radius:20px;padding:16px 18px;position:relative}.kpi-card:hover{transform:none}.kpi-click:hover{border-color:var(--foco)}
-.kpi-label,.form-label,.drawer-rotulo,.badge,.exp-rotulo,.cal-dia-semana,.tbl-cards td[data-label]::before{text-transform:none!important;letter-spacing:0!important}
+.kpi-label,.form-label,.drawer-rotulo,.badge,.exp-rotulo,.tbl-cards td[data-label]::before{text-transform:none!important;letter-spacing:0!important}
 .kpi-label{font-size:14px;font-weight:500}.kpi-value{font-size:clamp(20px,2.2vw,26px);font-variant-numeric:tabular-nums}.kpi-sub{font-size:13.5px}
 .kpi-card.verde .kpi-value{color:var(--ok)}.kpi-card.vermelho .kpi-value{color:var(--ruim)}.kpi-card.amarelo .kpi-value{color:var(--aten)}
 .btn{min-height:44px;padding:0 15px;border-radius:13px;font-size:14.5px;font-weight:700;gap:7px}.btn-sm{min-height:40px;padding:0 13px;font-size:14px}.btn-xs{min-height:38px;min-width:38px;padding:0 9px;font-size:13.5px;border-radius:11px;justify-content:center}
@@ -9642,10 +9640,6 @@ table{font-size:14.5px}thead tr{background:var(--poco);color:var(--tinta)}thead 
 .modal{border-radius:24px;background:var(--cartao)}.modal-header{background:var(--cartao);color:var(--tinta);border-bottom:0;border-radius:24px 24px 0 0;padding:16px 18px 8px}.modal-title{font-size:19px;font-weight:700}.modal-close{color:var(--tinta);width:44px;height:44px;border-radius:13px;border:1px solid var(--linha);flex:none}.modal-footer{background:var(--cartao);border-top:1px solid var(--linha);border-radius:0 0 24px 24px;position:sticky;bottom:0;z-index:1}
 .modal-overlay{background:#030a19a8;backdrop-filter:none}.drawer-topo{background:var(--painel);color:var(--noPainel)}.drawer-topo button{color:inherit}.drawer-bloco{font-size:15px}
 #toast,#toast.success,#toast.error,#toast.info{background:light-dark(#021024,#e9f4ff);color:light-dark(#ffffff,#021024);border-radius:14px;font-size:15px}#toast.error{background:var(--vermelho);color:#fff}#toast button{color:inherit;border-color:currentColor;background:none}
-/* calendário */
-.cal-dia{border:2px solid transparent;border-radius:12px;background:var(--poco);aspect-ratio:auto;min-height:74px;padding:7px;position:relative;width:100%;font:inherit;color:inherit;text-align:left}.cal-com-venda,.cal-com-venda:hover,.cal-hoje.cal-com-venda{background:var(--ok2)}.cal-hoje,.cal-hoje.cal-com-venda{border-color:var(--pri)}.cal-com-entrega,.cal-com-conta{border-left-color:transparent;border-right-color:transparent}.cal-hoje.cal-com-entrega,.cal-hoje.cal-com-conta{border-color:var(--pri)}.cal-dia:hover{transform:none;border-color:var(--foco)}
-.cal-dia-num{font-size:15px;font-weight:700}.cal-dia-semana{font-size:13.5px}.cal-dia-valor,.cal-dia-entrega,.cal-dia-conta{font-size:12px;font-weight:600}.cal-dia-entrega{color:var(--aten)}.cal-dia-conta{color:var(--ruim)}
-.cal-fer{position:absolute;top:5px;right:6px;color:var(--pri);line-height:1}.cal-fer .ph-duotone{font-size:15px}.cal-fer.fac{color:var(--apagado)}
 .fer-linha{display:flex;align-items:center;gap:12px;padding:11px 18px;border-top:1px solid var(--linha)}.fer-linha>span:last-child{display:grid}.fer-linha small{color:var(--apagado);font-size:13.5px}.fer-linha .qi{--g:var(--r1);color:var(--n1)}.fer-linha .qi.fac{--g:var(--poco);color:var(--apagado)}
 /* barra de baixo do celular e janelas novas */
 #baixo{display:none}
@@ -9654,15 +9648,12 @@ table{font-size:14.5px}thead tr{background:var(--poco);color:var(--tinta)}thead 
 @media(max-width:1020px){#content{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}#toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 #app:not([style*="display:none"]):not([style*="display: none"])~#baixo{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;background:var(--cartao);border-top:1px solid var(--linha);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:80;align-items:center}
 #baixo button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;border:0;background:none;font:600 12.5px 'Red Hat Text',system-ui,sans-serif;color:var(--apagado);cursor:pointer}#baixo button[aria-current]{color:var(--pri);font-weight:800}#baixo .ph-duotone{font-size:25px;vertical-align:0}#baixo .mais{width:56px;height:56px;border-radius:50%;background:var(--pri);color:var(--noPri);justify-self:center;margin-top:-22px;box-shadow:0 0 0 5px var(--fundo)}}
-@media(max-width:480px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi-card,.kpi-card[class]{padding:13px 14px}.topo-ic{display:none}#topbar-right{gap:6px}#sync-badge.error{width:44px;overflow:hidden;font-size:0;justify-content:center}.cal-dia{min-height:58px;padding:5px}.cal-dia-conta,.cal-dia-entrega{font-size:0}.cal-dia-conta .ph-duotone,.cal-dia-entrega .ph-duotone{font-size:14px}.cal-fer .ph-duotone{font-size:12px}}
+@media(max-width:480px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi-card,.kpi-card[class]{padding:13px 14px}.topo-ic{display:none}#topbar-right{gap:6px}#sync-badge.error{width:44px;overflow:hidden;font-size:0;justify-content:center}}
 /* orçamento */
 #orc-preview-overlay{background:#030a19a8}#orc-preview-box{border-radius:20px;background:var(--cartao)}#orc-preview-actions{background:var(--cartao);border-bottom:1px solid var(--linha)}#orc-preview-actions .btn-outline{background:var(--r1)!important;color:var(--n1)}#orc-print-area{transform-origin:0 0}
 @media print{#baixo{display:none!important}#orc-print-area{transform:none!important;width:650px!important}.orc *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media(min-width:1021px){#sidebar .so-cel{display:none}}@media(max-width:1020px){#topbar-right .so-pc{display:none}}
 .orc-doc{font-family:'Red Hat Text',system-ui,sans-serif}
-.cal-filtros{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 0}.cal-filtros .chip b{font-weight:700;opacity:.8}.cal-nota{padding:12px 18px;color:var(--apagado);border-top:1px solid var(--linha);font-size:14px}
-.cal-item{width:100%;background:none;border-width:1px 0 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.cal-item:hover{background:var(--poco)}.cal-item>span:nth-child(2){flex:1;min-width:0;display:grid}.cal-item>b{white-space:nowrap}.fer-linha .qi.aten{--g:var(--aten2);color:var(--aten)}.fer-linha .qi.ruim{--g:var(--ruim2);color:var(--ruim)}
-@media(max-width:600px){.cal-filtros{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cal-filtros .chip{flex:none}}
 /* ajustes finais */
 :is(.ph-plus,.ph-minus):before{opacity:0!important}
 #toast{max-width:min(560px,calc(100vw - 32px));white-space:normal}
@@ -9684,6 +9675,22 @@ body,body.tema-escuro{--laranja-claro:light-dark(#fde3cf,#4a2c10);--txt-laranja:
 [style*="color:var(--verde)"]:is(td,b,strong,span):not([style*="background"]){color:var(--ok)!important}
 .exp-tabela th:first-child{background:var(--poco)}
 #toast:not(.show){pointer-events:none}
+.cx-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.cx-num>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:9px 14px}.cx-num small{font-size:13.5px;color:var(--apagado)}.cx-num b{font:700 19px/1.3 'Red Hat Display',system-ui,sans-serif;white-space:nowrap}
+.cx-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:20px;padding:12px 14px 14px;display:grid;gap:12px;margin-bottom:12px}
+.cx-cab{display:flex;align-items:center;gap:8px}.cx-cab h2{font:700 21px/1.2 'Red Hat Display',system-ui,sans-serif;min-width:200px;text-align:center;margin:0}
+.cx-seta,.cx-hoje{min-width:44px;min-height:44px;border-radius:13px;border:0;background:var(--poco);color:var(--tinta);display:grid;place-items:center;cursor:pointer;font:600 14.5px 'Red Hat Text',system-ui,sans-serif}.cx-hoje{margin-left:auto;padding:0 16px;background:var(--r1);color:var(--n1)}
+.cx-fi{display:flex;flex-wrap:wrap;gap:8px}.cx-fi button{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--linha);background:var(--cartao);color:var(--tinta);font:600 14.5px 'Red Hat Text',system-ui,sans-serif;cursor:pointer;flex:none}.cx-fi em{font-style:normal;font-size:13px;opacity:.85}.cx-fi [aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--noPri)}
+.cx-gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cx-se{margin-bottom:-7px}.cx-se small{text-align:center;font-size:13.5px;font-weight:600;color:var(--apagado)}
+.cx-dia{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-height:112px;padding:7px;border-radius:12px;border:2px solid transparent;background:var(--poco);color:var(--tinta);font:inherit;text-align:left;cursor:pointer;min-width:0}.cx-dia:hover{border-color:var(--foco)}
+.cx-n{font-size:15.5px;font-weight:700;line-height:1.3;align-self:flex-start}.cx-dia.foi .cx-n{color:var(--apagado)}.cx-dia.fer{background:var(--r1)}.cx-dia.fac{background:color-mix(in srgb,var(--r1) 45%,var(--poco))}.cx-dia.hj{border-color:var(--pri)}.cx-dia.hj .cx-n{background:var(--pri);color:var(--noPri);border-radius:8px;padding:0 8px}
+.cx-tx{display:grid;gap:3px;font-size:12.5px;font-weight:600;line-height:1.35}.cx-tx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 6px;border-radius:7px}.cx-tx .feriado{padding:0 2px;white-space:normal;line-height:1.25;color:var(--n1)}.cx-tx .mais{color:var(--apagado)}.cx-tx .venda{display:flex;flex-wrap:wrap;gap:0 6px;white-space:normal}.cx-tx .venda b{font-weight:700}
+:is(.cx-tx,.cx-ic).venda,.cx-tx .venda{background:var(--ok2);color:var(--ok)}.cx-ic.pedido,.cx-tx .pedido{background:var(--aten2);color:var(--aten)}.cx-ic:is(.conta,.atr),.cx-tx :is(.conta,.atr){background:var(--ruim2);color:var(--ruim)}.cx-ic.feriado{background:var(--r1);color:var(--n1)}.cx-tx .atr{box-shadow:inset 3px 0 0 var(--ruim)}
+.cx-pt{display:none;gap:3px}.cx-pt i,.cx-le i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}:is(.cx-pt,.cx-le) .pedido{background:light-dark(#d99a00,#ffcf70)}:is(.cx-pt,.cx-le) .conta{background:var(--ruim)}:is(.cx-pt,.cx-le) .atr{background:var(--ruim);border-radius:2px}.cx-le .feriado{background:var(--r1);border:1px solid var(--foco)}
+.cx-le{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--apagado)}.cx-le span{display:flex;align-items:center;gap:6px}
+.cx-do{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;margin-bottom:10px;overflow:hidden}.cx-do summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 16px;cursor:pointer;list-style:none;font-size:15.5px}.cx-do summary::-webkit-details-marker{display:none}.cx-do summary span{color:var(--apagado);font-size:14px;margin-left:auto;text-align:right}.cx-do summary::after{content:'';width:8px;height:8px;border:solid var(--apagado);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none}.cx-do[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.cx-li{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px;border:0;border-top:1px solid var(--linha);background:none;color:var(--tinta);font:inherit;text-align:left}button.cx-li{cursor:pointer}button.cx-li:hover{background:var(--poco)}.cx-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:18px}.cx-qd{width:78px;flex:none;font-size:14px;color:var(--apagado)}.cx-me{flex:1;min-width:0;display:grid}.cx-me strong{font-size:15px;overflow-wrap:anywhere}.cx-me small{font-size:13.5px;color:var(--apagado)}.cx-li>b{white-space:nowrap}.cx-no{margin:0;padding:12px 16px;border-top:1px solid var(--linha);font-size:14px;color:var(--apagado)}
+@media(max-width:1020px){.cx-dia{min-height:84px;padding:5px}.cx-tx{font-size:11.5px}.cx-tx span{padding:1px 4px}}
+@media(max-width:700px){.cx-num{gap:7px}.cx-num>div{padding:8px 10px;display:grid;align-content:start}.cx-num small{font-size:12.5px;line-height:1.25}.cx-num b{font-size:16px}.cx-caixa{padding:10px 8px 12px;border-radius:18px}.cx-cab h2{flex:1;min-width:0;font-size:19px}.cx-cab{flex-wrap:wrap}.cx-hoje{width:100%;margin:0}.cx-fi{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:2px 8px}.cx-gr{gap:4px}.cx-dia{min-height:62px;align-items:center;gap:6px}.cx-n{align-self:center}.cx-tx{display:none}.cx-pt{display:flex}.cx-li{padding:9px 12px;gap:10px}.cx-qd{width:46px;font-size:13px}}
 .orc{width:650px;transform-origin:0 0;background:#ffffff;color:#021024;font:400 15px/1.4 'Red Hat Text',system-ui,sans-serif;text-align:left}.orc *{box-sizing:border-box}.orc h1,.orc h2,.orc p{margin:0}
 .orc header{display:flex;align-items:center;gap:18px;padding:24px 32px;background:#052659;color:#ffffff}.orc header img{width:84px;height:84px;border-radius:50%;border:2px solid #7da0ca;display:block}.orc header h1{font:700 25px/1.15 'Red Hat Display',system-ui,sans-serif;color:#ffffff}.orc header span{color:#c1e8ff;font-size:14px;display:block}.orc header>div{flex:1}.orc aside{text-align:right}.orc aside b{display:block;font:700 22px/1.25 'Red Hat Display',system-ui,sans-serif}
 .orc .oc{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;padding:20px 32px}.orc .oc span{display:block;font-size:13px;color:#40597a}.orc .oc b{font-size:16px;font-weight:700}
@@ -9760,26 +9767,40 @@ function feriados(a){ if(FER[a]) return FER[a]; const p=pascoa(a),v=n=>{const d=
 const FERIADO_TIPO={n:'feriado nacional',a:'feriado do Amazonas',m:'feriado de Manaus',f:'ponto facultativo'};
 const feriadosDia=(a,m,d)=>feriados(a).filter(x=>x.d.getMonth()===m&&x.d.getDate()===d);
 const feriadoLinha=(x,dia)=>`<div class="fer-linha"><span class="qi ${x.t==='f'?'fac':''}">${ic('flag')}</span><span><strong>${x.n}</strong><small>${dia?'Dia '+x.d.getDate()+', '+x.d.toLocaleDateString('pt-BR',{weekday:'long'})+', ':''}${FERIADO_TIPO[x.t]}</small></span></div>`;
-const feriadosMesHtml=(a,m)=>{ const l=feriados(a).filter(x=>x.d.getMonth()===m); return `<div class="panel"><div class="panel-header"><span class="panel-title">Feriados do mês</span></div>${l.map(x=>feriadoLinha(x,true)).join('')||'<p style="padding:14px 18px;color:var(--apagado)">Nenhum feriado neste mês.</p>'}</div>`; };
-// ---------- filtros do calendário ----------
-let _calFiltro='';
-const CAL_FILTROS=[['','Tudo'],['pedidos','Pedidos'],['atrasados','Atrasados'],['hoje','Para hoje'],['proximos','Próximos'],['vendas','Vendas'],['contas','Contas a pagar'],['feriados','Feriados']], CAL_PED=['pedidos','atrasados','hoje','proximos'];
-const calMostra=k=>!_calFiltro||_calFiltro===k;
-const calAbertos=()=>DB.pedidos.filter(p=>p.status!=='Entregue'&&p.status!=='Cancelado');
-// Pedidos de cada filtro, pela data de entrega. "Pedidos" é o mês da tela; os outros valem para qualquer mês.
-function calPedidos(f){ const h=hojeLocalStr(), mes=`${_calAnoAtual}-${String(_calMesAtual+1).padStart(2,'0')}`;
-  return calAbertos().map(p=>({p,d:p.entrega?normalizarData(p.entrega):''})).filter(({d})=>d&&(f==='atrasados'?d<h:f==='hoje'?d===h:f==='proximos'?d>h:d.startsWith(mes))).sort((a,b)=>a.d.localeCompare(b.d)).map(x=>x.p); }
-function calEntregaDia(e){ if(!e||!_calFiltro) return e; if(!CAL_PED.includes(_calFiltro)) return undefined; const ids=new Set(calPedidos(_calFiltro).map(p=>p.id)), l=e.pedidos.filter(i=>ids.has(i)); return l.length?{qtd:l.length,pedidos:l}:undefined; }
-function calFiltrar(k){ _calFiltro=k; render('calendario'); document.querySelector('.cal-filtros [aria-pressed=true]')?.focus({preventScroll:true}); }
-const calFiltrosHtml=()=>`<div class="cal-filtros" role="group" aria-label="O que mostrar no calendário">${CAL_FILTROS.map(([k,n])=>`<button type="button" class="chip" aria-pressed="${_calFiltro===k}" onclick="calFiltrar('${k}')">${n}${CAL_PED.includes(k)?` <b>${calPedidos(k).length}</b>`:''}</button>`).join('')}</div>`;
-const calLinha=(icone,cor,titulo,sub,dir,acao)=>`<button type="button" class="fer-linha cal-item" onclick="${acao}"><span class="qi ${cor}">${ic(icone)}</span><span><strong>${escHtml(titulo)}</strong><small>${escHtml(sub)}</small></span><b>${dir}</b></button>`;
-function calListaHtml(){ const f=_calFiltro, dt=d=>new Date(normalizarData(d)+'T00:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}); let tit,linhas,vazio,nota='';
-  if(CAL_PED.includes(f)){ const l=calPedidos(f); tit={pedidos:'Pedidos para entregar neste mês',atrasados:'Pedidos atrasados',hoje:'Pedidos para entregar hoje',proximos:'Próximos pedidos'}[f]; vazio={pedidos:'Nenhum pedido para entregar neste mês.',atrasados:'Nenhum pedido atrasado.',hoje:'Nenhum pedido para entregar hoje.',proximos:'Nenhum pedido depois de hoje.'}[f];
-    linhas=l.map(p=>calLinha('truck',pedidoAtrasado(p,hojeLocalStr())?'ruim':'aten',nomeCli(p.cliente)||p.cliente_nome||'Sem cliente',`${p.id}, entrega ${dt(p.entrega)}, ${p.status}`,R$(p.total),`abrirResumoPedido('${p.id}')`));
-    const sem=calAbertos().filter(p=>!p.entrega).length; if(sem&&f==='pedidos') nota=`${sem} ${sem===1?'pedido aberto está':'pedidos abertos estão'} sem data de entrega e não ${sem===1?'aparece':'aparecem'} no calendário.`; }
-  else if(f==='contas'){ const l=DB.apagar.filter(a=>{ if(!a.venc||!apagarAberta(a)) return false; const d=new Date(normalizarData(a.venc)+'T00:00:00'); return d.getMonth()===_calMesAtual&&d.getFullYear()===_calAnoAtual; }).sort((a,b)=>normalizarData(a.venc).localeCompare(normalizarData(b.venc))); tit='Contas a pagar neste mês'; vazio='Nenhuma conta em aberto neste mês.'; linhas=l.map(a=>calLinha('receipt','ruim',a.credor||a.descricao||'Conta','Vence '+dt(a.venc),R$(saldoAP(a)),`editarAP('${a.id}')`)); }
-  else return '';
-  return `<div class="panel cal-lista"><div class="panel-header"><span class="panel-title">${tit}</span></div>${linhas.join('')||`<p class="cal-nota">${vazio}</p>`}${nota?`<p class="cal-nota">${nota}</p>`:''}</div>`; }
+// ---------- calendário: o mesmo desenho no sistema novo e na prévia ----------
+// item: {d:'2026-12-23', t:'pedido'|'venda'|'conta'|'feriado', tit, no:'texto dentro do dia', sub, v:valor, fac, ac:'ação ao tocar'}
+const CX_FILTROS=[['','Tudo','O mês inteiro, em lista','Nada marcado neste mês.'],['pedido','Pedidos','Pedidos para entregar neste mês','Nenhum pedido para entregar neste mês.'],['atrasado','Atrasados','Pedidos atrasados','Nenhum pedido atrasado.'],['hoje','Para hoje','Pedidos para entregar hoje','Nenhum pedido para entregar hoje.'],['proximo','Próximos','Próximos pedidos','Nenhum pedido depois de hoje.'],['venda','Vendas','Vendas do mês','Nenhuma venda neste mês.'],['conta','Contas a pagar','Contas a pagar neste mês','Nenhuma conta em aberto neste mês.'],['feriado','Feriados','Feriados do mês','Nenhum feriado neste mês.']];
+const CX=window.CX={f:'',lista:false,fer:false}, CX_ORD={feriado:0,conta:1,pedido:2,venda:3}, CX_IC={feriado:'flag',conta:'receipt',pedido:'truck',venda:'arrow-down-left'};
+const cxPed=f=>['atrasado','hoje','proximo'].includes(f);
+// Atrasados, Para hoje e Próximos valem para qualquer mês; os outros mostram o mês aberto na tela
+const cxPassa=(f,i,h,mes)=>cxPed(f)?i.t==='pedido'&&(f==='atrasado'?i.d<h:f==='hoje'?i.d===h:i.d>h):i.d.startsWith(mes)&&(!f||i.t===f);
+function cxTela(o){ const f=CX.f, h=o.hoje, dm=String(o.mes+1).padStart(2,'0'), mes=o.ano+'-'+dm, nd=new Date(o.ano,o.mes+1,0).getDate(), pd=new Date(o.ano,o.mes,1).getDay(), e=o.esc, din=o.din, F=CX_FILTROS.find(x=>x[0]===f);
+  const cor=i=>i.t==='pedido'&&i.d<h?'atr':i.t, ord=(a,b)=>a.d.localeCompare(b.d)||CX_ORD[a.t]-CX_ORD[b.t], tem=k=>o.itens.filter(i=>cxPassa(k,i,h,mes)), l=tem(f).sort(ord), cont=n=>`${n} ${n===1?'item':'itens'}`;
+  const nomeMes=new Date(o.ano,o.mes,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}), quando=d=>new Date(d+'T00:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','');
+  let dias=''; for(let n=1;n<=nd;n++){ const d=`${mes}-${String(n).padStart(2,'0')}`, x=l.filter(i=>i.d===d), fe=x.filter(i=>i.t==='feriado'), vs=x.filter(i=>i.t==='venda'), r=x.filter(i=>i.t==='conta'||i.t==='pedido');
+    const tx=[...fe.map(i=>['feriado'+(i.fac?' fac':''),e(i.tit)]),...r.map(i=>[cor(i),e(i.no)]),...(vs.length?[['venda',`${vs.length} ${vs.length===1?'venda':'vendas'}<b>${din(vs.reduce((s,i)=>s+i.v,0))}</b>`]]:[])], max=tx.length>4?3:4;
+    dias+=`<button type="button" ${n===1?`style="grid-column-start:${pd+1}"`:''} class="cx-dia${d===h?' hj':d<h?' foi':''}${fe.length?fe.every(i=>i.fac)?' fac':' fer':''}" ${o.at.dia(d,n)} aria-label="Dia ${n}${d===h?', hoje':''}: ${tx.map(t=>t[1].replace(/<b>/,', ').replace(/<[^>]+>/g,'')).join('; ')||'nada marcado'}"><span class="cx-n">${n}</span><span class="cx-tx">${tx.slice(0,max).map(t=>`<span class="${t[0]}">${t[1]}</span>`).join('')}${tx.length>max?`<span class="mais">e mais ${tx.length-max}</span>`:''}</span><span class="cx-pt">${tx.filter(t=>!t[0].startsWith('feriado')).slice(0,4).map(t=>`<i class="${t[0]}"></i>`).join('')}</span></button>`; }
+  const linha=i=>`<${i.ac?'button type="button" '+i.ac:'div'} class="cx-li"><span class="cx-ic ${cor(i)}${i.fac?' fac':''}">${ic(CX_IC[i.t])}</span><span class="cx-qd">${quando(i.d)}</span><span class="cx-me"><strong>${e(i.tit)}</strong><small>${e(i.sub||'')}</small></span>${i.v==null?'':`<b>${din(i.v)}</b>`}</${i.ac?'button':'div'}>`;
+  const somaDe=l.filter(i=>i.v!=null), fers=o.itens.filter(i=>i.t==='feriado'&&i.d.startsWith(mes)).sort(ord), resumo=!l.length?F[3]:f&&somaDe.length?`${cont(l.length)}, ${din(somaDe.reduce((s,i)=>s+i.v,0))}`:cont(l.length);
+  const dobra=(k,t,s,h)=>`<details class="cx-do" ${CX[k]?'open':''} ontoggle="CX.${k}=this.open"><summary><strong>${t}</strong><span>${s}</span></summary>${h}</details>`;
+  return `<div class="cx-num">${o.num.map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b>${c?`<small>${c}</small>`:''}</div>`).join('')}</div>
+  <div class="cx-caixa"><div class="cx-cab"><button type="button" class="cx-seta" ${o.at.mes(-1)} aria-label="Mês anterior">${ic('caret-left')}</button><h2>${nomeMes[0].toUpperCase()+nomeMes.slice(1)}</h2><button type="button" class="cx-seta" ${o.at.mes(1)} aria-label="Próximo mês">${ic('caret-right')}</button>${h.startsWith(mes)?'':`<button type="button" class="cx-hoje" ${o.at.hoje()}>Voltar para hoje</button>`}</div>
+  <div class="cx-fi" role="group" aria-label="O que mostrar no calendário">${CX_FILTROS.map(([k,n])=>`<button type="button" ${o.at.filtro(k)} aria-pressed="${f===k}">${n}${k?`<em>${tem(k).length}</em>`:''}</button>`).join('')}</div>
+  <div class="cx-gr cx-se">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>`<small>${x}</small>`).join('')}</div><div class="cx-gr">${dias}</div>
+  <div class="cx-le"><span><i class="venda"></i>venda</span><span><i class="pedido"></i>pedido para entregar</span><span><i class="atr"></i>pedido atrasado</span><span><i class="conta"></i>conta a pagar</span><span><i class="feriado"></i>feriado</span></div></div>
+  ${dobra('lista',F[2],resumo,l.map(linha).join('')+(o.nota&&f==='pedido'?`<p class="cx-no">${o.nota}</p>`:''))}${f?'':dobra('fer','Feriados do mês',fers.length?(fers.length===1?'dia ':'dias ')+fers.map(i=>+i.d.slice(8)).join(', ').replace(/, (\d+)$/,' e $1'):F[3]&&'nenhum',fers.map(linha).join(''))}`; }
+const cxFiltra=k=>{ CX.f=k; CX.lista=!!k; };
+SECTIONS.calendario=()=>{ gerarContasFixasDoMes(); const a=_calAnoAtual, m=_calMesAtual, iso=normalizarData, vd=diasComVendas(m,a), soma=k=>Object.values(vd).reduce((s,d)=>s+d[k],0), mel=Object.entries(vd).sort((x,y)=>y[1].valor-x[1].valor)[0];
+  const ab=DB.pedidos.filter(p=>p.status!=='Entregue'&&p.status!=='Cancelado'), sem=ab.filter(p=>!p.entrega).length, doMes=`${a}-${String(m+1).padStart(2,'0')}`, cli=x=>nomeCli(x.cliente)||x.cliente_nome||'Sem cliente';
+  const vs=agruparVendasPorId(todasVendasEfetivas().filter(v=>v.data&&iso(v.data).startsWith(doMes)));
+  const itens=[...feriados(a).filter(f=>f.d.getMonth()===m).map(f=>({d:doMes+'-'+String(f.d.getDate()).padStart(2,'0'),t:'feriado',tit:f.n,no:f.n,sub:FERIADO_TIPO[f.t].replace(/^./,c=>c.toUpperCase()),fac:f.t==='f'})),
+    ...ab.filter(p=>p.entrega).map(p=>({d:iso(p.entrega),t:'pedido',tit:cli(p),no:cli(p),sub:p.id+', '+p.status,v:+p.total||0,ac:`onclick="abrirResumoPedido('${p.id}')"`})),
+    ...DB.apagar.filter(x=>x.venc&&apagarAberta(x)).map(x=>({d:iso(x.venc),t:'conta',tit:x.credor||x.descricao||'Conta',no:x.credor||x.descricao||'Conta',sub:iso(x.venc)<hojeLocalStr()?'Conta vencida':'Conta a pagar',v:saldoAP(x),ac:`onclick="editarAP('${x.id}')"`})),
+    ...vs.map(g=>({d:iso(g.data),t:'venda',tit:g.origem==='consignado'?(getItem(DB.consignados,String(g.id).split(':')[0])?.nome||cli(g)):cli(g),no:'',sub:(g.origem==='pedido'?'Pedido '+g.id:g.origem==='consignado'?'Consignado':'Venda '+g.id),v:g.valorTotal,ac:g.origem==='pedido'?`onclick="abrirResumoPedido('${g.id}')"`:g.origem==='consignado'?`onclick="verHistoricoVisitas('${String(g.id).split(':')[0]}')"`:g.origem==='venda'?`onclick="editarVenda('${g.id}')"`:''}))];
+  return cxTela({ano:a,mes:m,hoje:hojeLocalStr(),itens,esc:escHtml,din:R$,nota:sem?`${sem} ${sem===1?'pedido aberto está':'pedidos abertos estão'} sem data de entrega e não ${sem===1?'aparece':'aparecem'} no calendário.`:'',
+    num:[['Vendas no mês',soma('qtd')],['Faturamento',R$(soma('valor'))],['Melhor dia',mel?'Dia '+mel[0]:'Nenhum',mel?R$(mel[1].valor):'']],
+    at:{dia:d=>`onclick="abrirDetalheDia('${d}')"`,mes:n=>`onclick="calMudarMes(${n})"`,hoje:()=>'onclick="calIrHoje()"',filtro:k=>`onclick="calFiltrar('${k}')"`}}); };
+function calFiltrar(k){ const x=document.querySelector('.cx-fi').scrollLeft; cxFiltra(k); render('calendario'); const f=document.querySelector('.cx-fi'); f.scrollLeft=x; f.querySelector('[aria-pressed=true]').focus({preventScroll:true}); }
 // ---------- orçamento do cliente ----------
 function orcamentoDoc(pd){
   const calc=pedidoCalc(pd), cli=getCli(pd.cliente), ip=infoPagamentoPedido(pd), cfg=DB.config||{}, e=escHtml, dt=v=>new Date(normalizarData(v)+'T00:00:00').toLocaleDateString('pt-BR');
