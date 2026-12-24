@@ -5864,7 +5864,8 @@ function abrirPreviewOrcamento(pedidoId){
   const pd=getItem(DB.pedidos,pedidoId);if(!pd)return;
   const cli=getCli(pd.cliente);
   const calc=pedidoCalc(pd);
-  const economiaTotal=calc.descItens+calc.descGeral;
+  const valorCheio=calc.subtotal+calc.totalAcrescimos; // o "de" riscado inclui a arte e os outros acréscimos
+  const economiaTotal=Math.max(0,valorCheio-calc.total);
   const nomeCliente=cli?.nome||pd.cliente_nome||'—';
   const telCliente=cli?.whatsapp||cli?.telefone||pd.telefone||'—';
   const enderecoCliente=cli?.cidade||'';
@@ -5933,7 +5934,7 @@ function abrirPreviewOrcamento(pedidoId){
         ${calc.descGeral>0?`<div class="orc-totais-row desc"><span>Desconto Geral (${pctFmt(calc.descGeral,calc.somaItens)})</span><span>− ${R$(calc.descGeral)}</span></div>`:''}
         ${(pd.acrescimos||[]).map(a=>`<div class="orc-totais-row" style="color:#2F9E5C"><span>➕ ${a.motivo||'Acréscimo'}</span><span>+ ${R$(a.valor)}</span></div>`).join('')}
         ${economiaTotal>0.004?`<div class="orc-economia-badge">🎉 Você economizou ${R$(economiaTotal)} (${pctFmt(economiaTotal,calc.subtotal)} de desconto)</div>`:''}
-        <div class="orc-total-final"><span>Valor Total</span><div class="orc-total-valores">${economiaTotal>0.004?`<span class="orc-total-de">de ${R$(calc.subtotal)}</span>`:''}<b>${R$(calc.total)}</b></div></div>
+        <div class="orc-total-final"><span>Valor Total</span><div class="orc-total-valores">${economiaTotal>0.004?`<span class="orc-total-de">de ${R$(valorCheio)}</span>`:''}<b>${R$(calc.total)}</b></div></div>
       </div>
 
       ${(()=>{ const ip=infoPagamentoPedido(pd); return ip.falta>0.004?`<div class="orc-pagar">
