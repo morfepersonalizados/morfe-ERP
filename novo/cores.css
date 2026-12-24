@@ -1,8 +1,18 @@
-/* Destaque: a página é o fundo de cor; os blocos são sempre claros por cima. Vale para as quatro combinações. */
-:root{--fundo:light-dark(#cfe1f4,#041a3f);--cartao:light-dark(#ffffff,#0d2c5e);--poco:light-dark(#e6f0fa,#173a70);--linha:light-dark(#a3c0df,#36609c);--faixa:light-dark(#d3e8fb,#173a70)}
-:root:is([data-cor=marrom],[data-cor=bege]){--fundo:light-dark(#e6d3bb,#24140b);--cartao:light-dark(#fffdf9,#3a2517);--poco:light-dark(#f6eadb,#4c3322);--linha:light-dark(#cfae88,#7c573d);--faixa:light-dark(#f3e0c6,#4c3322)}
-:root[data-cor=bege]{--fundo:light-dark(#f6ead8,#24140b)}
-:is(.panel,.kpi-card,.modal,#drawer,.login-box,#orc-preview-box,.bloco,.dinheiro>div,.dinheiro button,dialog,.ficha,.lista,.col,.cx-num>div,.cx-caixa,.cx-do,.buslc,.pes,.clis){color-scheme:light;color:var(--tinta)}
-.panel>.panel-header,.bloco>summary{background:var(--faixa)}.bloco-periodo{padding:0;overflow:hidden}.bloco-periodo>summary{padding-left:14px;padding-right:14px}.bloco-periodo>:not(summary){margin-left:14px;margin-right:14px}:is(.panel>.panel-header,.bloco>summary) :is(.btn-outline,.search-input){background:var(--cartao);box-shadow:inset 0 0 0 1.5px var(--foco)}.kanban-col,.col{background:var(--poco)}
+/* Destaque em degraus de um tom só, do mais fechado ao mais claro: página (--fundo), título do bloco (--faixa), corpo do bloco (--cartao), quadradinhos e campos (--poco). Vale para as quatro combinações, no claro e no escuro. */
+:root{--fundo:light-dark(#bdd5ee,#03142f);--faixa:light-dark(#8fbce8,#123f7e);--cartao:light-dark(#dfecfa,#1a4a8c);--poco:light-dark(#f4f9ff,#2a60a8);--linha:light-dark(#93b7dc,#4377ba);--graf:light-dark(#f4f9ff,#07204a);--apagado:light-dark(#2c4461,#e3eefc);--r1:light-dark(#c1e4ff,#0c2f63);--fer:#c1e8ff;--noFer:#021024;
+--ok:light-dark(#125232,#a3f3c4);--ok2:light-dark(#c9ecd7,#0f4a30);--aten:light-dark(#6b4300,#ffe09a);--aten2:light-dark(#ffe59e,#6a4c08);--ruim:light-dark(#8c1424,#ffcdd0);--ruim2:light-dark(#fbd3d8,#7d2434)}
+:root[data-cor=branco]{--fundo:light-dark(#d3e3f4,#03142f)}
+:root:is([data-cor=marrom],[data-cor=bege]){--fundo:light-dark(#dfc6a5,#1d0f07);--faixa:light-dark(#d0a673,#56351f);--cartao:light-dark(#f5e8d6,#68442c);--poco:light-dark(#fffaf2,#7d563b);--linha:light-dark(#c9a57b,#9a7152);--graf:light-dark(#fffaf2,#2c190e);--apagado:light-dark(#533a29,#fbecdc);--ok:light-dark(#0d4327,#a3f3c4);--ruim:light-dark(#7a0f1e,#ffcdd0);--r1:light-dark(#f3d9b2,#3f2413);--fer:#f3ddbd;--noFer:#2b170c}
+:root[data-cor=bege]{--fundo:light-dark(#efdfc6,#1d0f07)}
+.panel>.panel-header,.bloco>summary{background:var(--faixa);color:var(--tinta)}:is(.panel>.panel-header,.bloco>summary) :is(.text-muted,span:not([class])){color:var(--tinta)}.kanban-col,.col{background:var(--cartao)}.kanban-card{background:var(--poco)}
+.bloco-periodo{padding:0;overflow:hidden}.bloco-periodo>summary{padding-left:14px;padding-right:14px}.bloco-periodo>:not(summary){margin-left:14px;margin-right:14px}
+.btn-outline,:is(.panel>.panel-header,.bloco>summary) .search-input{background:var(--poco);color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--foco)}
+.graf{background:var(--graf);border-radius:14px;padding:6px 4px}
 body,body.tema-escuro{--s1:light-dark(#2B6CC4,#5B97E2);--s2:light-dark(#0F9D76,#169C78);--s3:light-dark(#D9731F,#D27522);--s4:light-dark(#C2388B,#E05CA8);--s5:light-dark(#7A55D3,#9B7BEA);--s6:light-dark(#8F7A12,#A8921E)}
 body.tema-escuro :is(.saida-para,.csg-tipos) button.ativo{background:var(--azul-tint)}
+/* Calendário no computador: os números do mês sobem para a linha do título e o mês usa a tela inteira */
+@media(min-width:1180px){#topbar~#content:has(.cx-caixa){padding-top:8px;padding-bottom:12px}#topbar~#content .cx-num{margin:-54px 212px 14px 330px;height:44px;gap:8px}#topbar~#content .cx-num>div{display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:baseline;gap:0 7px;padding:0 10px;overflow:hidden}#topbar~#content .cx-num small{white-space:nowrap;font-size:12.5px;line-height:1.25}#topbar~#content .cx-num small:first-child{grid-column:1/-1}#topbar~#content .cx-num b{font-size:16px;line-height:1.2}}@media(min-width:1180px) and (max-width:1345px){#topbar~#content .cx-num b~small{display:none}}
+.hoje-item.urgente{background:light-dark(#fbd3d8,#a32b3c);color:light-dark(#9c1a2a,#fff)}.hoje-item.atencao{background:light-dark(#ffe59e,#f5c750);color:light-dark(#6b4300,#2b1a00)}
+::placeholder{color:var(--apagado);opacity:1}#baixo button[aria-current]:not(.mais){background:var(--poco);color:var(--tinta);border-radius:14px}
+body.tema-escuro :is(.cx-pt,.cx-le) .venda{background:#5fe0a0}body.tema-escuro :is(.cx-pt,.cx-le) .pedido{background:#ffc83d}body.tema-escuro :is(.cx-pt,.cx-le) .atr{background:#ff7d88}body.tema-escuro .cx-pt i{box-shadow:0 0 0 1px #0215398c}
+.badge-gray,[style*="background:var(--cinza-claro)"]{background:var(--r1)!important;color:var(--n1)!important}

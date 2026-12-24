@@ -15,12 +15,22 @@ x('(nome, categoria, preço final) — sem controle','(nome, categoria, preço f
 x('clica em "Ficha" na linha do produto.\n  </div>','clica em "Ficha" na linha do produto.\n  </div>${custoAviso()}');
 // "Aplicar preço sugerido" gravava o custo com uma fatia do custo fixo junto, que já é descontada à parte na DRE
 x('p.preco=parseFloat(c.precoSugerido.toFixed(2));p.custo=parseFloat((c.custoInsumos+c.custoFixo+c.embalagem).toFixed(2));','p.preco=parseFloat(c.precoSugerido.toFixed(2));if(DB.fichas.some(f=>f.produto===prodId))p.custo=parseFloat((c.custoInsumos+c.embalagem).toFixed(2));');
+// Hoje: o que é para hoje fica amarelo (atenção); vermelho continua só para o que está ruim
+x("abrirPedidosFiltrados({entrega:'hoje'})\",false]","abrirPedidosFiltrados({entrega:'hoje'})\",2]");
+x("${i[4]?'urgente':''}","${i[4]===2?'atencao':i[4]?'urgente':''}");
 // Cliente no pedido: um campo só; o cadastro novo leva cidade e a data do dia
 corta("        <div style=\"margin-bottom:8px\">${sselHTML('ped-cli'",'\n      </div>\n      <div class="ped-topo-datas"','        ${pedCliCampos(pd)}');
 x("whatsapp:pd.telefone.trim(),cidade:'',cadastro:'Automático (via pedido '+pd.id+')'","whatsapp:pd.telefone.trim(),cidade:document.getElementById('ped-cidade')?.value.trim()||'',cadastro:hojeLocalStr()");
 x("  pd.data=document.getElementById('ped-data')?.value||pd.data;","  if(!_clienteAutoCriado) await pedCliGuarda(pd);\n  pd.data=document.getElementById('ped-data')?.value||pd.data;");
 x("Cliente${c.cidade?' · '+escHtml(c.cidade):''}</div>","Cliente${c.cidade?' · '+escHtml(c.cidade):''}${cliDesde(c)?' · desde '+formatarDataBR(cliDesde(c)):''}</div>");
-t=t.trimEnd()+'\n\n<style>\n'+le('visual.css')+le('cores.css')+le('calendario.css')+le('orcamento.css')+le('custo.css')+le('cliente.css')+'</style>\n<script>\n'+le('visual.js').replace('@@LOGOS@@',()=>le('logos.json')).replace('@@CALENDARIO@@',()=>le('calendario.js').trimEnd()).replace('@@FERIADOS@@',()=>le('feriados.js').trimEnd())+le('custo.js')+le('cliente.js')+'</script>\n';
+// Devolução ao cliente: sai do caixa numa linha própria, sem ser despesa (a soma das entradas já desconta em metricasFinanceiras)
+x("DB.pedidos.forEach(p=>(p.entradas||[]).forEach(e=>l.push({data:dt(e.data||p.data),tipo:'entrada',origem:'Pedido'","DB.pedidos.forEach(p=>(p.entradas||[]).filter(e=>(+e.valor||0)<0).forEach(e=>l.push({data:dt(e.data||p.data),tipo:'saida',origem:'Devolução',desc:'Devolvido ao cliente · '+p.id+' · '+nomeVenda(p),valor:-e.valor,abrir:\"abrirResumoPedido('\"+p.id+\"')\"})));\n  DB.pedidos.forEach(p=>(p.entradas||[]).filter(e=>!((+e.valor||0)<0)).forEach(e=>l.push({data:dt(e.data||p.data),tipo:'entrada',origem:'Pedido'");
+x("a devolução ao cliente não é feita pelo sistema.","se for devolver, depois abra o pedido cancelado e toque em Devolvi ao cliente.");
+// Custo da sacola entra uma vez no pedido, junto do primeiro item (igual ao custo estimado do pedido)
+x("    const fatorAjuste=calc.somaItens>0?calc.total/calc.somaItens:1;","    const fatorAjuste=calc.somaItens>0?calc.total/calc.somaItens:1; let sac=custoSacolas(p);");
+x("custoTotal:custoItemPedido(it)*(+it.qtd||1), status:p.status, origem:'pedido', id:p.id\n      });","custoTotal:custoItemPedido(it)*(+it.qtd||1)+sac, status:p.status, origem:'pedido', id:p.id\n      }); sac=0;");
+x('onclick="novoAP()">+ Conta avulsa</button>','onclick="novoAP()">+ Gasto ou conta</button>');
+t=t.trimEnd()+'\n\n<style>\n'+le('visual.css')+le('cores.css')+le('calendario.css')+le('orcamento.css')+le('custo.css')+le('cliente.css')+le('inicio.css')+le('ficha.css')+le('lancar.css')+'</style>\n<script>\n'+le('visual.js').replace('@@LOGOS@@',()=>le('logos.json')).replace('@@CALENDARIO@@',()=>le('calendario.js').trimEnd()).replace('@@FERIADOS@@',()=>le('feriados.js').trimEnd())+le('custo.js')+le('cliente.js')+le('inicio.js')+le('ficha.js')+le('lancar.js')+'</script>\n';
 if(/@@/.test(le('visual.js').replace('@@LOGOS@@','').replace('@@FERIADOS@@','').replace('@@CALENDARIO@@',''))) throw new Error('sobrou marcador');
 for(const m of t.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]); // confere se nada quebrou
 fs.writeFileSync(path.join(D,'..','index.html'),t); console.log('montado',Math.round(t.length/1024)+' KB');

@@ -7,7 +7,7 @@ function custosAtualizar(){ const l=custosVelhos(); if(!l.length){toast('Todos o
   openModal('Atualizar custos pela ficha',`<p class="custo-exp">O preço de venda não muda, e os pedidos já salvos guardam o custo do dia da venda.</p><div class="tbl-wrap"><table><thead><tr><th>Produto</th><th>Custo hoje</th><th>Pela ficha</th></tr></thead><tbody>${l.map(({p,novo})=>`<tr><td>${escHtml(p.nome||'')}</td><td>${R$(p.custo)}</td><td class="fw-bold">${R$(novo)}</td></tr>`).join('')}</tbody></table></div>`,
   async()=>{ for(const {p} of l) await sincronizarCustoProduto(p.id); closeModal(); toast('Custos atualizados pela ficha'); render(currentSection); },'Atualizar custos'); }
 formProduto=function(p={}){ const daFicha=p.id?custoDaFicha(p):null, copia=!p.id&&!!p.nome, c=daFicha!==null?daFicha:+p.custo||0, ins=daFicha!==null?daFicha-(+p.embalagem||0):0;
-  const txt=daFicha!==null?`Insumos ${R$(ins)} + embalagem ${R$(p.embalagem)}`:copia?'Vem da ficha técnica, que é copiada junto':p.id?(c?'Valor antigo, digitado. Monte a ficha técnica para ele ficar automático.':'Monte a ficha técnica e o custo aparece aqui sozinho.'):'Depois de salvar, monte a ficha técnica e o custo aparece aqui sozinho.';
+  const txt=daFicha!==null?`Insumos ${R$(ins)} + embalagem ${R$(p.embalagem)}`:copia?'Vem da ficha técnica, que é copiada junto':p.id?(c?'Valor antigo, digitado. Monte a ficha técnica para ele ficar automático.':'Monte a ficha técnica e o custo aparece aqui sozinho.'):'Salve, ponha os insumos, e o custo aparece aqui sozinho.';
   const sel=v=>p.status===v?'selected':'';
   return `<div class="form-grid">
   <div class="form-group"><label class="form-label">SKU</label><input class="form-input" id="f-sku" value="${escHtml(p.sku||'')}"></div>
@@ -20,7 +20,7 @@ formProduto=function(p={}){ const daFicha=p.id?custoDaFicha(p):null, copia=!p.id
 function custoLucro(){ const v=parseFloat(document.getElementById('f-preco')?.value)||0, c=+document.getElementById('f-custo')?.value||0, l=document.getElementById('f-lucro'), m=document.getElementById('f-margem'); if(!l) return;
   const ok=v>0&&c>0; l.textContent=ok?R$(v-c):'—'; m.textContent=ok?((v-c)/v*100).toFixed(1).replace('.',',')+'%':'—'; l.className=m.className=ok&&v<c?'ruim':''; }
 { const abre=openModal; openModal=function(){ const r=abre.apply(this,arguments); custoLucro(); return r; }; }
-novoProduto=function(){ openModal('➕ Novo Produto',formProduto(),()=>salvarProduto(null,true),'Salvar e montar a ficha'); };
+novoProduto=function(){ openModal('➕ Novo Produto',formProduto(),()=>salvarProduto(null,true),'Salvar e pôr os insumos'); };
 salvarProduto=async function(id=null,abrirFicha=false){
   const ex=id?getProd(id):{}, v=k=>document.getElementById(k).value;
   const obj={...ex,id:id||nextId(DB.produtos,'PRD'),sku:v('f-sku').trim(),categoria:v('f-cat'),nome:v('f-nome').trim(),preco:parseFloat(v('f-preco'))||0,status:v('f-status'),criado_em:id?ex?.criado_em:new Date().toISOString()};
@@ -28,7 +28,7 @@ salvarProduto=async function(id=null,abrirFicha=false){
   if(!obj.nome){toast('Informe o nome do produto','error');return;}
   await salvarItem('produtos',obj);
   toast(id?'Produto atualizado!':abrirFicha?'Produto salvo. Agora ponha os insumos dele':'Produto adicionado!');
-  closeModal(); if(abrirFicha) irParaFicha(obj.id); else render('produtos'); };
+  closeModal(); render('produtos'); if(abrirFicha) editarProduto(obj.id,true); };
 const produtoEFicha=window.produtoEFicha=id=>salvarProduto(id,true);
 // Mudou o custo de um insumo (compra ou cadastro): os produtos que usam esse insumo acompanham
 { const salva=salvarItem; salvarItem=async function(tab,obj){ const r=await salva(tab,obj); if(tab==='materias') for(const id of new Set(DB.fichas.filter(f=>f.mp===obj.id||(Array.isArray(f.variantes)&&f.variantes.some(v=>v.mp===obj.id))).map(f=>f.produto))) await sincronizarCustoProduto(id); return r; }; }

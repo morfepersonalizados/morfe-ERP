@@ -79,7 +79,7 @@ table{font-size:14.5px}thead tr{background:var(--poco);color:var(--tinta)}thead 
 @media(min-width:1021px){#sidebar .so-cel{display:none}}@media(max-width:1020px){#topbar-right .so-pc{display:none}}
 .orc-doc{font-family:'Red Hat Text',system-ui,sans-serif}
 /* ajustes finais */
-:is(.ph-plus,.ph-minus):before{opacity:0!important}
+:is(.ph-plus,.ph-minus,.ph-x):before{opacity:0!important}
 #toast{max-width:min(560px,calc(100vw - 32px));white-space:normal}
 @media(min-width:1021px){table{font-size:13.8px}tbody td,thead th{padding-left:7px;padding-right:7px}#content .td-actions{flex-wrap:wrap;min-width:126px}#content .btn-xs{min-height:36px;min-width:36px;padding:0 7px}}
 @media(max-width:1020px){#menu-toggle{display:none}}
