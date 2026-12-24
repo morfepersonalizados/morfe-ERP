@@ -1837,7 +1837,7 @@ function openModal(title, bodyHTML, saveFn, saveLabel='Salvar') {
 
 // Aparelho com o sistema aberto há muito tempo fica com a versão velha e pode desfazer correções
 // (ex.: lançar de novo um pagamento já removido). A versão nova avisa as outras para recarregar.
-const VERSAO_APP=2026122401;
+const VERSAO_APP=2026122402;
 function conferirVersaoApp(){
   if(!DB.config) return false;
   const v=+DB.config.versao_app||0;
@@ -9696,6 +9696,10 @@ body.tema-escuro :is(.saida-para,.csg-tipos) button.ativo{background:var(--azul-
 ::placeholder{color:var(--apagado);opacity:1}#baixo button[aria-current]:not(.mais){background:var(--poco);color:var(--tinta);border-radius:14px}
 body.tema-escuro :is(.cx-pt,.cx-le) .venda{background:#5fe0a0}body.tema-escuro :is(.cx-pt,.cx-le) .pedido{background:#ffc83d}body.tema-escuro :is(.cx-pt,.cx-le) .atr{background:#ff7d88}body.tema-escuro .cx-pt i{box-shadow:0 0 0 1px #0215398c}
 .badge-gray,[style*="background:var(--cinza-claro)"]{background:var(--r1)!important;color:var(--n1)!important}
+/* Quadros: cada coluna é uma raia separada, com fundo próprio e contorno; o valor fica embaixo do nome para os títulos alinharem */
+.kanban-col{background:var(--fundo);border:1.5px solid var(--linha)}.kanban-col h3{display:grid;gap:1px;color:var(--tinta);border-bottom:1.5px solid var(--linha);margin-bottom:10px;padding-bottom:9px}.kanban-col h3 span{white-space:nowrap}.kanban-avancar{padding:4px 6px;line-height:1.25;text-wrap:balance}
+/* O desenho da página ao lado do título parecia botão e não fazia nada */
+#page-icone{display:none}
 .cx-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}.cx-num>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;background:var(--cartao);border:1px solid var(--linha);border-radius:13px;padding:6px 14px}.cx-num small{font-size:13.5px;color:var(--apagado)}.cx-num b{font:700 18px/1.3 'Red Hat Display',system-ui,sans-serif;white-space:nowrap}
 .cx-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:18px;padding:10px 12px;display:grid;gap:8px;margin-bottom:12px;grid-template-columns:minmax(0,1fr)}
 .cx-topo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cx-cab{display:flex;align-items:center;gap:6px;flex:none}.cx-cab h2{font:700 17.5px/1.2 'Red Hat Display',system-ui,sans-serif;min-width:160px;text-align:center;margin:0}

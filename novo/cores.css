@@ -16,3 +16,7 @@ body.tema-escuro :is(.saida-para,.csg-tipos) button.ativo{background:var(--azul-
 ::placeholder{color:var(--apagado);opacity:1}#baixo button[aria-current]:not(.mais){background:var(--poco);color:var(--tinta);border-radius:14px}
 body.tema-escuro :is(.cx-pt,.cx-le) .venda{background:#5fe0a0}body.tema-escuro :is(.cx-pt,.cx-le) .pedido{background:#ffc83d}body.tema-escuro :is(.cx-pt,.cx-le) .atr{background:#ff7d88}body.tema-escuro .cx-pt i{box-shadow:0 0 0 1px #0215398c}
 .badge-gray,[style*="background:var(--cinza-claro)"]{background:var(--r1)!important;color:var(--n1)!important}
+/* Quadros: cada coluna é uma raia separada, com fundo próprio e contorno; o valor fica embaixo do nome para os títulos alinharem */
+.kanban-col{background:var(--fundo);border:1.5px solid var(--linha)}.kanban-col h3{display:grid;gap:1px;color:var(--tinta);border-bottom:1.5px solid var(--linha);margin-bottom:10px;padding-bottom:9px}.kanban-col h3 span{white-space:nowrap}.kanban-avancar{padding:4px 6px;line-height:1.25;text-wrap:balance}
+/* O desenho da página ao lado do título parecia botão e não fazia nada */
+#page-icone{display:none}
