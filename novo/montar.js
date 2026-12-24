@@ -1,7 +1,8 @@
-// Monta o ERP com o visual novo: pega o sistema do ramo main (com as correções dele) e veste por cima.
+// Monta o ERP: pega o sistema antigo (BASE) e aplica por cima o visual e as funções novas.
 // Uso: node novo/montar.js            Se um trecho do main mudar e a troca não encaixar, avisa e não grava nada.
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),D=__dirname,le=f=>fs.readFileSync(path.join(D,f),'utf8').replace(/\r/g,'');
-let t=execFileSync('git',['show','main:index.html'],{cwd:D,maxBuffer:5e7,encoding:'utf8'}).replace(/\r/g,'');
+const BASE='2fdfa7b'; // último sistema antes do visual novo: as mudanças agora são feitas em novo/, nunca direto no index.html
+let t=execFileSync('git',['show',BASE+':index.html'],{cwd:D,maxBuffer:5e7,encoding:'utf8'}).replace(/\r/g,'');
 const x=(a,b)=>{ const n=t.split(a).length-1; if(n!==1) throw new Error(n+'x: '+a.slice(0,120)); t=t.replace(a,()=>b); };
 const corta=(ini,fim,novo)=>{ const i=t.indexOf(ini),j=t.indexOf(fim,i); if(i<0||j<0||t.indexOf(ini,i+1)>=0) throw new Error('corte: '+ini); t=t.slice(0,i)+novo+t.slice(j); };
 x('family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">','family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">\n<link href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css" rel="stylesheet">');
@@ -49,6 +50,7 @@ x("mp.custo=parseFloat(((ea*ca+qtd*obj.custo)/(ea+qtd)).toFixed(4));","mp.custo=
 x("if(ex&&ex.estoque_aplicado)await reverterEntradaEstoque(","if(temValorDefinido(ex?.custo_depois)&&ex.materia_prima_id===mpId){obj.custo_antes=ex.custo_antes;obj.custo_depois=ex.custo_depois;}if(ex&&ex.estoque_aplicado)await reverterEntradaEstoque(");
 x("      if(vaiRestaurarCompra){ await reverterEntradaEstoque(","      let custoAviso=''; if(vaiRestaurarCompra){ const m=getItem(DB.materias,cpRef.estoque_aplicado.mpId); if(m&&temValorDefinido(cpRef.custo_depois)&&Math.abs((+m.custo||0)-cpRef.custo_depois)<.00006){ m.custo=+cpRef.custo_antes||0; await salvarItem('materias',m); custoAviso=' O custo de '+m.nome+' voltou para '+R$(m.custo)+'.'; } else if(m) custoAviso=' Confira o custo de '+m.nome+' em Insumos: houve outra mudança depois desta compra.'; await reverterEntradaEstoque(");
 x("vaiRestaurarCompra?' Estoque retirado de volta.':'')","vaiRestaurarCompra?' Estoque retirado de volta.'+custoAviso:'')");
+x("const VERSAO_APP=2026122202;","const VERSAO_APP=2026122401;");
 t=t.trimEnd()+'\n\n<style>\n'+le('visual.css')+le('cores.css')+le('calendario.css')+le('orcamento.css')+le('custo.css')+le('cliente.css')+le('inicio.css')+le('ficha.css')+le('lancar.css')+'</style>\n<script>\n'+le('visual.js').replace('@@LOGOS@@',()=>le('logos.json')).replace('@@CALENDARIO@@',()=>le('calendario.js').trimEnd()).replace('@@FERIADOS@@',()=>le('feriados.js').trimEnd())+le('custo.js')+le('cliente.js')+le('inicio.js')+le('ficha.js')+le('lancar.js')+le('dois.js')+'</script>\n';
 if(/@@/.test(le('visual.js').replace('@@LOGOS@@','').replace('@@FERIADOS@@','').replace('@@CALENDARIO@@',''))) throw new Error('sobrou marcador');
 for(const m of t.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]); // confere se nada quebrou
